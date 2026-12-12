@@ -1,0 +1,305 @@
+import React, { useState } from "react";
+import { Alert, View } from "react-native";
+import { Camera, Plus, ChevronRight } from "lucide-react-native";
+import { randomUUID } from "expo-crypto";
+import Animated, {
+  FadeInDown,
+  useReducedMotion,
+  FadeIn,
+} from "react-native-reanimated";
+import {
+  Button,
+  Card,
+  Chip,
+  Field,
+  Mascot,
+  Row,
+  Ring,
+  Sheet,
+  T,
+  Tap,
+  useColors,
+  expiryState,
+  duration,
+} from "@crisper/ui";
+import { days, Item, report } from "./api";
+import { changeItem, pantry, sync } from "./pantryStore";
+export function estimate(daysLeft: number) {
+  if (!Number.isFinite(daysLeft)) return "Estimate pending";
+  if (daysLeft < 0) return "Expired " + Math.abs(daysLeft) + "d ago";
+  return daysLeft === 0
+    ? "Use it today"
+    : daysLeft === 1
+      ? "Use it tomorrow"
+      : "Use within " + daysLeft + " days";
+}
+export function EditItem({
+  item,
+  close,
+  review,
+}: {
+  item?: Item;
+  close: () => void;
+  review?: (i: Item) => void;
+}) {
+  const [name, setName] = useState(item?.name || ""),
+    [qty, setQty] = useState(item?.quantity?.toString() || ""),
+    [unit, setUnit] = useState(item?.unit || ""),
+    [category, setCategory] = useState(item?.category || ""),
+    [date, setDate] = useState(item?.expiresAt || ""),
+    [error, setError] = useState("");
+  async function save() {
+    if (
+      !name.trim() ||
+      name.trim().length > 80 ||
+      unit.length > 80 ||
+      category.length > 80
+    )
+      return setError("Use a name and keep each field under 81 characters.");
+    if (qty && !(Number(qty) > 0 && Number(qty) <= 100000))
+      return setError("Enter a positive quantity.");
+    if (
+      (item?.expiresAt && !date) ||
+      (date &&
+        (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+          !Number.isFinite(Date.parse(date)) ||
+          new Date(date).toISOString().slice(0, 10) !== date))
+    )
+      return setError("Enter a valid date in YYYY-MM-DD format.");
+    const next = {
+      id: item?.id || randomUUID(),
+      name: name.trim(),
+      quantity: qty ? Number(qty) : null,
+      unit: unit.trim() || null,
+      category: category.trim() || "Other",
+      expiresAt: date,
+      shelfLifeDays: item?.shelfLifeDays || 5,
+    };
+    if (review) review(next);
+    else await changeItem(next, item ? "edit" : "add");
+    close();
+  }
+  function mark(action: "USED" | "DISCARDED" | "delete") {
+    if (!item) return;
+    const run = () => changeItem(item, action).then(close).catch(report);
+    if (action === "delete")
+      Alert.alert(
+        "Delete " + item.name + "?",
+        "This removes it from your pantry.",
+        [
+          { text: "Cancel" },
+          { text: "Delete", style: "destructive", onPress: run },
+        ],
+      );
+    else void run();
+  }
+  return (
+    <Sheet title={item ? "Edit item" : "Add item"} close={close}>
+      <Field
+        label="Ingredient"
+        value={name}
+        onChangeText={setName}
+        placeholder="Spinach"
+      />
+      <Row>
+        <Field
+          label="Quantity"
+          value={qty}
+          keyboardType="decimal-pad"
+          onChangeText={setQty}
+          placeholder="1"
+        />
+        <Field
+          label="Unit"
+          value={unit}
+          onChangeText={setUnit}
+          placeholder="bunch"
+        />
+      </Row>
+      <Field
+        label="Category"
+        value={category}
+        onChangeText={setCategory}
+        placeholder="Leafy greens"
+      />
+      <Field
+        label="Expiry date"
+        value={date}
+        onChangeText={setDate}
+        placeholder="YYYY-MM-DD"
+        maxLength={10}
+      />
+      <T muted kind="caption">
+        Dates are estimates. Check the packaging and adjust as needed.
+      </T>
+      {!!error && <T>{error}</T>}
+      <Button onPress={() => save().catch(report)}>
+        {review ? "Keep item" : item ? "Save changes" : "Add to pantry"}
+      </Button>
+      {item && !review && (
+        <>
+          <Button variant="secondary" onPress={() => mark("USED")}>
+            Mark as used
+          </Button>
+          <Button variant="ghost" onPress={() => mark("DISCARDED")}>
+            Mark as discarded
+          </Button>
+          <Button variant="ghost" onPress={() => mark("delete")}>
+            Delete item
+          </Button>
+        </>
+      )}
+    </Sheet>
+  );
+}
+export function Pantry({
+  add,
+  scan,
+}: {
+  add: (item?: Item) => void;
+  scan: () => void;
+}) {
+  const { items, offline, writes, ready } = pantry();
+  const c = useColors(),
+    reduced = useReducedMotion();
+  const ordered = [...items].sort((a, b) =>
+    a.expiresAt.localeCompare(b.expiresAt),
+  );
+  const count = items.filter(
+    (i) => days(i.expiresAt) >= 0 && days(i.expiresAt) <= 3,
+  ).length;
+  return (
+    <>
+      <Row style={{ justifyContent: "space-between" }}>
+        <View style={{ flex: 1 }}>
+          <T kind="title">Tonight’s pantry</T>
+          <T muted>
+            {items.length} {items.length === 1 ? "item" : "items"}, {count}{" "}
+            expiring soon
+          </T>
+        </View>
+        <Tap
+          label="Add item"
+          style={{
+            backgroundColor: c.surface,
+            borderRadius: 24,
+            alignItems: "center",
+          }}
+          onPress={() => add()}
+        >
+          <Plus color={c.text} />
+        </Tap>
+      </Row>
+      {(offline || !!writes.length) && (
+        <Tap onPress={() => void sync()}>
+          <T muted>
+            {offline ? "Offline · Tap to retry" : "Syncing"} · {writes.length}{" "}
+            pending
+          </T>
+        </Tap>
+      )}
+      {!ready ? (
+        <T>Opening pantry…</T>
+      ) : !items.length ? (
+        <Card style={{ paddingVertical: 32, alignItems: "center" }}>
+          <Mascot />
+          <T kind="heading">Your pantry is empty</T>
+          <T muted>Scan to see what you can cook.</T>
+          <Button
+            icon={<Camera size={20} color={c.onPrimary} />}
+            onPress={scan}
+          >
+            Scan my fridge
+          </Button>
+          <Button variant="ghost" onPress={() => add()}>
+            Add manually
+          </Button>
+        </Card>
+      ) : (
+        <>
+          <Row style={{ flexWrap: "wrap", rowGap: 0 }}>
+            {ordered
+              .filter((i) => days(i.expiresAt) >= 0)
+              .slice(0, 3)
+              .map((i) => (
+                <Chip key={i.id} name={i.name} onPress={() => add(i)} />
+              ))}
+            <Chip name="Add" onPress={() => add()} />
+          </Row>
+          {(["urgent", "soon", "fresh", "expired"] as const).map((state) => {
+            const group = ordered.filter(
+              (i) => expiryState(days(i.expiresAt)) === state,
+            );
+            if (!group.length) return null;
+            return (
+              <View key={state} style={{ gap: 10 }}>
+                <T kind="heading">
+                  {
+                    {
+                      urgent: "Use first",
+                      soon: "Expiring soon",
+                      fresh: "Fresh",
+                      expired: "Expired",
+                    }[state]
+                  }
+                </T>
+                {group.map((i, index) => {
+                  const left = days(i.expiresAt);
+                  return (
+                    <Animated.View
+                      key={i.id}
+                      entering={
+                        reduced
+                          ? FadeIn.duration(duration.fast)
+                          : FadeInDown.duration(duration.base).delay(
+                              Math.min(index, 7) * 40,
+                            )
+                      }
+                    >
+                      <Tap
+                        onPress={() => add(i)}
+                        label={i.name + ", " + estimate(left)}
+                      >
+                        <Card>
+                          <Row style={{ gap: 14 }}>
+                            {Number.isFinite(left) && (
+                              <Ring days={left} life={i.shelfLifeDays} />
+                            )}
+                            <View style={{ flex: 1 }}>
+                              <T
+                                kind="label"
+                                style={{ fontSize: 17, lineHeight: 24 }}
+                              >
+                                {i.name}
+                              </T>
+                              <T muted kind="label">
+                                {estimate(left)}
+                                {i.quantity
+                                  ? " · " + i.quantity + " " + (i.unit || "")
+                                  : ""}
+                              </T>
+                            </View>
+                            <ChevronRight color={c.textSecondary} size={18} />
+                          </Row>
+                        </Card>
+                      </Tap>
+                    </Animated.View>
+                  );
+                })}
+              </View>
+            );
+          })}
+          <T muted kind="caption">
+            Expiry dates are estimates. Tap any item to adjust its date.
+          </T>
+          <Button
+            icon={<Camera size={20} color={c.onPrimary} />}
+            onPress={scan}
+          >
+            Scan my fridge
+          </Button>
+        </>
+      )}
+    </>
+  );
+}
