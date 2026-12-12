@@ -224,7 +224,6 @@ export function Pantry({
               .map((i) => (
                 <Chip key={i.id} name={i.name} onPress={() => add(i)} />
               ))}
-            <Chip name="Add" onPress={() => add()} />
           </Row>
           {(["urgent", "soon", "fresh", "expired"] as const).map((state) => {
             const group = ordered.filter(
@@ -275,7 +274,9 @@ export function Pantry({
                               <T muted kind="label">
                                 {estimate(left)}
                                 {i.quantity
-                                  ? " · " + i.quantity + " " + (i.unit || "")
+                                  ? " · " +
+                                    i.quantity +
+                                    (i.unit ? " " + i.unit : " left")
                                   : ""}
                               </T>
                             </View>

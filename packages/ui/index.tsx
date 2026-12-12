@@ -14,7 +14,15 @@ import {
   ViewStyle,
   TextStyle,
 } from "react-native";
-import Svg, { Circle, Path, Ellipse } from "react-native-svg";
+import Svg, {
+  Circle,
+  Path,
+  Ellipse,
+  Defs,
+  LinearGradient,
+  Stop,
+  Rect,
+} from "react-native-svg";
 import Animated, {
   useAnimatedProps,
   useSharedValue,
@@ -37,6 +45,8 @@ import {
   X,
   Leaf,
   Carrot,
+  Wheat,
+  Apple,
   Egg,
   Soup,
   Plus,
@@ -239,9 +249,13 @@ export function Chip({
       ? Egg
       : /carrot/i.test(name)
         ? Carrot
-        : /^add/i.test(name)
-          ? Plus
-          : Leaf;
+        : /bread/i.test(name)
+          ? Wheat
+          : /tomato|apple/i.test(name)
+            ? Apple
+            : /^add/i.test(name)
+              ? Plus
+              : Leaf;
   return (
     <Tap onPress={onPress} selected={active}>
       <Row
@@ -442,7 +456,7 @@ export function Dish({ title }: { title: string }) {
     ["#F7C4B0", "#983D1D"],
     ["#D6EACB", "#276747"],
     ["#FAE1AA", "#88581A"],
-  ][title.length % 3];
+  ][title.includes("omelette") ? 0 : title.length % 3];
   return (
     <View
       style={{
@@ -496,78 +510,94 @@ export function Navigation({
       : { transform: [{ translateY: y.value * (120 + inset.bottom) }] },
   );
   return (
-    <Animated.View
-      pointerEvents={hidden ? "none" : "auto"}
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={[
-        s.tabs,
-        {
-          bottom: inset.bottom + 12,
-          backgroundColor: c.surfaceRaised,
-          borderColor: c.border,
-        },
-        bar,
-      ]}
-    >
+    <>
       <Animated.View
-        style={[s.pill, { width: w, backgroundColor: c.tab.pillBg }, pill]}
-      />
-      {pages.map((name, i) => {
-        const Icon = [Refrigerator, ChefHat, Camera, Bookmark, UserRound][i],
-          selected = name === active,
-          color = selected ? c.tab.pillFg : c.tab.inactive;
-        if (i === 2)
+        pointerEvents="none"
+        style={[{ position: "absolute", bottom: 0, left: 0, right: 0 }, bar]}
+      >
+        <Svg width="100%" height={112 + inset.bottom}>
+          <Defs>
+            <LinearGradient id="navShade" x1="0%" y1="0%" x2="0%" y2="100%">
+              <Stop offset="0%" stopColor={c.bg} stopOpacity={0} />
+              <Stop offset="40%" stopColor={c.bg} stopOpacity={1} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#navShade)" />
+        </Svg>
+      </Animated.View>
+      <Animated.View
+        pointerEvents={hidden ? "none" : "auto"}
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        style={[
+          s.tabs,
+          {
+            bottom: inset.bottom + 12,
+            backgroundColor: c.surfaceRaised,
+            borderColor: c.border,
+          },
+          bar,
+        ]}
+      >
+        <Animated.View
+          style={[s.pill, { width: w, backgroundColor: c.tab.pillBg }, pill]}
+        />
+        {pages.map((name, i) => {
+          const Icon = [Refrigerator, ChefHat, Camera, Bookmark, UserRound][i],
+            selected = name === active,
+            color = selected ? c.tab.pillFg : c.tab.inactive;
+          if (i === 2)
+            return (
+              <Tap
+                key={name}
+                scan
+                label="Scan your fridge"
+                onPress={() => change(name)}
+                style={{
+                  ...s.scan,
+                  backgroundColor: c.primary,
+                  borderColor: c.bg,
+                }}
+              >
+                <Camera size={24} color={c.onPrimary} strokeWidth={2.5} />
+              </Tap>
+            );
           return (
             <Tap
               key={name}
-              scan
-              label="Scan your fridge"
+              tab
+              label={
+                name +
+                (i === 0 && count ? ", " + count + " items expiring soon" : "")
+              }
+              selected={selected}
               onPress={() => change(name)}
               style={{
-                ...s.scan,
-                backgroundColor: c.primary,
-                borderColor: c.bg,
+                width: selected ? w : Math.max(0, slot),
+                alignItems: "center",
               }}
             >
-              <Camera size={24} color={c.onPrimary} strokeWidth={2.5} />
+              <Row style={{ gap: 5 }}>
+                <Icon size={22} strokeWidth={2.1} color={color} />
+                {selected && w >= 80 && (
+                  <T kind="label" style={{ fontSize: 13, color }}>
+                    {name}
+                  </T>
+                )}
+              </Row>
+              {i === 0 && count > 0 && (
+                <View style={s.badge}>
+                  <Text
+                    style={{ color: "#fff", fontSize: 12, fontWeight: "600" }}
+                  >
+                    {count > 9 ? "9+" : count}
+                  </Text>
+                </View>
+              )}
             </Tap>
           );
-        return (
-          <Tap
-            key={name}
-            tab
-            label={
-              name +
-              (i === 0 && count ? ", " + count + " items expiring soon" : "")
-            }
-            selected={selected}
-            onPress={() => change(name)}
-            style={{
-              width: selected ? w : Math.max(0, slot),
-              alignItems: "center",
-            }}
-          >
-            <Row style={{ gap: 5 }}>
-              <Icon size={22} strokeWidth={2.1} color={color} />
-              {selected && w >= 80 && (
-                <T kind="label" style={{ fontSize: 13, color }}>
-                  {name}
-                </T>
-              )}
-            </Row>
-            {i === 0 && count > 0 && (
-              <View style={s.badge}>
-                <Text
-                  style={{ color: "#fff", fontSize: 12, fontWeight: "600" }}
-                >
-                  {count > 9 ? "9+" : count}
-                </Text>
-              </View>
-            )}
-          </Tap>
-        );
-      })}
-    </Animated.View>
+        })}
+      </Animated.View>
+    </>
   );
 }
 const s = StyleSheet.create({
