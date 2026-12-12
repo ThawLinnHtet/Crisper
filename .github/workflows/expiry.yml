@@ -1,0 +1,20 @@
+name: Expiry reminders
+on:
+  schedule:
+    - cron: "12 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  reminders:
+    if: ${{ vars.CRISPER_API_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check expiry and remove old images
+        env:
+          API: ${{ vars.CRISPER_API_URL }}
+          JOB_SECRET: ${{ secrets.JOB_SECRET }}
+        run: |
+          test -n "$JOB_SECRET"
+          curl --fail --silent --show-error --retry 2 --max-time 90 --proto '=https' \
+               -H "x-job-secret: $JOB_SECRET" -X POST "$API/internal/jobs/expiry-check"
