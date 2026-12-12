@@ -148,6 +148,10 @@ export function Scan({
     [demo, setDemo] = useState<boolean>();
   const [items, update] = useState<Found[]>([]),
     [edit, setEdit] = useState<number | null>(null);
+  const [aspect, setAspect] = useState(1);
+  const [frame, setFrame] = useState({ width: 0, height: 0 });
+  const width = Math.min(frame.width, frame.height * aspect),
+    height = width / aspect;
   const selected = items.filter((i) => i.selected);
   useEffect(() => {
     alive.current = true;
@@ -180,6 +184,8 @@ export function Scan({
           : [],
         { compress: 0.76, format: SaveFormat.JPEG },
       );
+      setPhoto(result.uri);
+      setAspect(result.width / result.height);
       const blob = await (await fetch(result.uri)).blob();
       if (blob.size > 5242880)
         throw Error("Photo is too large. Try another photo.");
@@ -375,6 +381,7 @@ export function Scan({
         ) : (
           <>
             <View
+              onLayout={(e) => setFrame(e.nativeEvent.layout)}
               style={{
                 flex: stage === "upload" ? 1 : undefined,
                 height: stage === "review" ? 140 : undefined,
@@ -389,6 +396,38 @@ export function Scan({
                 resizeMode="contain"
               />
               {stage === "upload" && <Laser />}
+              {stage === "review" &&
+                items.map(({ id, box, selected }, index) => {
+                  if (
+                    !box ||
+                    !selected ||
+                    box.length !== 4 ||
+                    box.some((n) => n < 0 || n > 1)
+                  )
+                    return null;
+                  const [x, y, right, bottom] = box;
+                  if (x >= right || y >= bottom) return null;
+                  return (
+                    <Animated.View
+                      key={id}
+                      entering={
+                        reduce
+                          ? FadeIn.duration(duration.fast)
+                          : ZoomIn.delay(Math.min(10, index) * 80)
+                      }
+                      style={{
+                        position: "absolute",
+                        borderRadius: 6,
+                        borderWidth: 2,
+                        borderColor: c.primary,
+                        left: (frame.width - width) / 2 + width * x,
+                        top: (frame.height - height) / 2 + height * y,
+                        width: width * (right - x),
+                        height: height * (bottom - y),
+                      }}
+                    />
+                  );
+                })}
             </View>
             {stage === "upload" ? (
               <T>{message}</T>
