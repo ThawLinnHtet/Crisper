@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.expo/
+.env
+.env.*
+!.env.example
+.local/
+coverage/
+*.log
+*.jks
+*.keystore
+google-services.json
+android/
+ios/

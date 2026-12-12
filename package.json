@@ -1,0 +1,22 @@
+{
+  "name": "crisper",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "api": "npm run dev -w @crisper/api",
+    "mobile": "npm run start -w @crisper/mobile",
+    "db": "npm run db -w @crisper/api",
+    "seed": "npm run seed -w @crisper/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test -w @crisper/api",
+    "build": "npm run build -w @crisper/api"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.2",
+    "prettier": "^3.6.2",
+    "@types/node": "^22.18.0"
+  }
+}
