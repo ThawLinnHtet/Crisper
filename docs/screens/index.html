@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crisper · Screen gallery</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e5eee4;color:#1e2a22;font:16px "Segoe UI",sans-serif}
+main{max-width:1160px;margin:auto;padding:40px 48px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:34px}
+h1{font:normal 50px/1 Georgia,serif;letter-spacing:-2px;margin:0}h1:after{content:"";display:inline-block;width:10px;height:10px;background:#ff6b4a;border-radius:50%;margin-left:3px}
+p{margin:0;font-size:15px;color:#465849}
+section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:42px 36px}
+a{color:inherit;text-decoration:none;font-weight:500;display:block}
+img{display:block;width:100%;border:5px solid #1e2a22;border-radius:36px;box-shadow:0 12px 26px #19372014;margin:0 0 20px}
+b{font:500 18px Georgia,serif}
+span{font-size:12px;letter-spacing:1px;margin-right:12px;color:#41684a}
+@media(max-width:850px){section{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:24px}}
+@media(max-width:540px){section{grid-template-columns:1fr}}
+body.cover a:nth-child(n+4){display:none}
+</style>
+<main>
+<header><h1>Crisper</h1><p>Screen gallery &nbsp; / &nbsp; Expo web preview &nbsp; · &nbsp; 390 × 844</p></header>
+<section>
+<a href="pantry.png"><img src="pantry.png" alt="Crisper Tonight’s pantry"><span>01</span><b>Tonight’s pantry</b></a>
+<a href="recipes.png"><img src="recipes.png" alt="Crisper Recipe suggestions"><span>02</span><b>Recipe suggestions</b></a>
+<a href="pantry-dark.png"><img src="pantry-dark.png" alt="Crisper Dark mode"><span>03</span><b>Dark mode</b></a>
+<a href="welcome.png"><img src="welcome.png" alt="Crisper Onboarding"><span>04</span><b>Onboarding</b></a>
+<a href="recipe-detail.png"><img src="recipe-detail.png" alt="Crisper Recipe detail"><span>05</span><b>Recipe detail</b></a>
+<a href="recipes-dark.png"><img src="recipes-dark.png" alt="Crisper Recipes in dark mode"><span>06</span><b>Recipes in dark mode</b></a>
+<a href="saved.png"><img src="saved.png" alt="Crisper Saved and shopping"><span>07</span><b>Saved and shopping</b></a>
+<a href="profile.png"><img src="profile.png" alt="Crisper Profile and reminders"><span>08</span><b>Profile and reminders</b></a>
+<a href="sign-in.png"><img src="sign-in.png" alt="Crisper local sign-in"><span>09</span><b>Local sign-in</b></a>
+</section>
+</main>
+<script>if(location.search.includes('cover'))document.body.className='cover'</script>
+</html>
