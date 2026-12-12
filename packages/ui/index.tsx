@@ -108,7 +108,7 @@ export function Card({ children, style }: Children & { style?: ViewStyle }) {
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
   const c = useColors();
   return (
-    <View style={{ gap: 4, flexGrow: 1 }}>
+    <View style={{ gap: 4, minWidth: 0 }}>
       <T kind="label">{label}</T>
       <TextInput
         accessibilityLabel={label}

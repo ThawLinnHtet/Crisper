@@ -102,19 +102,23 @@ export function EditItem({
         placeholder="Spinach"
       />
       <Row>
-        <Field
-          label="Quantity"
-          value={qty}
-          keyboardType="decimal-pad"
-          onChangeText={setQty}
-          placeholder="1"
-        />
-        <Field
-          label="Unit"
-          value={unit}
-          onChangeText={setUnit}
-          placeholder="bunch"
-        />
+        <View style={{ flex: 1 }}>
+          <Field
+            label="Quantity"
+            value={qty}
+            keyboardType="decimal-pad"
+            onChangeText={setQty}
+            placeholder="1"
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Field
+            label="Unit"
+            value={unit}
+            onChangeText={setUnit}
+            placeholder="bunch"
+          />
+        </View>
       </Row>
       <Field
         label="Category"
