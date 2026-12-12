@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import {
   ScrollView,
   AppState,
+  Platform,
   useColorScheme,
   RefreshControl,
   View,
@@ -89,6 +90,11 @@ export default function Home() {
         void Notifications.clearLastNotificationResponseAsync();
       }
     }
+    if (Platform.OS === "web")
+      return () => {
+        network();
+        foreground.remove();
+      };
     Notifications.getLastNotificationResponseAsync().then(tapped);
     const active =
       Notifications.addNotificationResponseReceivedListener(tapped);

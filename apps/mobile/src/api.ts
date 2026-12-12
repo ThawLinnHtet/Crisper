@@ -68,13 +68,20 @@ export class Failure extends Error {
   }
 }
 async function remember(session: Session | null) {
-  if (session) await Secure.setItemAsync("session", JSON.stringify(session));
+  if (Platform.OS === "web") {
+    if (session) sessionStorage.setItem("session", JSON.stringify(session));
+    else sessionStorage.removeItem("session");
+  } else if (session)
+    await Secure.setItemAsync("session", JSON.stringify(session));
   else await Secure.deleteItemAsync("session");
   account.setState({ session, ready: true });
 }
 export async function restore() {
   try {
-    const data = await Secure.getItemAsync("session");
+    const data =
+      Platform.OS === "web"
+        ? sessionStorage.getItem("session")
+        : await Secure.getItemAsync("session");
     account.setState({ session: data ? JSON.parse(data) : null, ready: true });
   } catch {
     account.setState({ ready: true });
