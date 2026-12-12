@@ -1,0 +1,61 @@
+# Crisper
+
+[![Checks](https://github.com/ThawLinnHtet/Crisper/actions/workflows/ci.yml/badge.svg)](https://github.com/ThawLinnHtet/Crisper/actions/workflows/ci.yml)
+
+Crisper helps you decide what to cook with the groceries you already have. Review a fridge scan, correct the ingredients, and see recipes that use the items expiring soonest.
+
+[![Light pantry, recipe suggestions and dark pantry](docs/screens/overview.png)](docs/screens/gallery.png)
+
+[View all nine screens](docs/screens/gallery.png) · [Individual captures](docs/screens/) · [Project spec](Crisper-Project-Spec.md) · [Design system](Crisper-Design-System.md)
+
+The screenshots show the Expo web preview at 390 × 844 with sample data. Open `docs/screens/index.html` locally for a clickable gallery. The sign-in screen shows local development mode.
+
+## Run locally
+
+Use Node.js 22.19 or later, npm, and a fresh PostgreSQL database. Run the commands from the repository root.
+
+1. Run `npm ci`.
+2. Copy `apps/api/.env.example` to `apps/api/.env`. Set `DATABASE_URL` to your local database and set a random `JOB_SECRET`. Keep `AUTH_MODE=local` and `VISION_PROVIDER=demo` for a zero-cost demo.
+3. Run `npm run db` to generate Prisma Client and apply migrations, then `npm run seed` to load 60 recipes.
+4. Run `npm run api`. Check [health](http://127.0.0.1:3000/v1/health) and [API docs](http://127.0.0.1:3000/docs).
+5. In another terminal, run `npm run mobile` and launch an Android development build. The Android emulator defaults to `http://10.0.2.2:3000/v1`. For a physical phone, point `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` at a reachable HTTPS address ending in `/v1`. The API binds to loopback unless `HOST` is set.
+6. Create an account and add eggs, spinach and tomatoes. Open Recipes to try the spinach omelette. A demo scan returns fixed sample detections. Only selected items enter the pantry after confirmation.
+
+Use non-sensitive images during development. Expiry dates are estimates. Check the packaging and edit them as needed. Dietary filters use recipe tags and do not guarantee allergy safety.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Phone[Expo and NativeWind] -->|REST and Socket.IO| API[NestJS]
+  Phone -->|Browser sign-in| Auth[Neon managed Auth]
+  Auth -->|Signed identity via browser| API
+  API -->|Prisma| DB[(PostgreSQL)]
+  Phone -->|Optional signed upload| R2[Private R2 bucket]
+  API -->|Photo or short-lived URL| Vision[Groq vision]
+  Cron[GitHub Actions] -->|Hourly check| API
+  API --> Expo[Expo Push]
+  Expo --> Phone
+```
+
+- **Pantry** uses a per-account cache with queued writes. A stable item ID helps prevent duplicate creates on reconnect. The app uses AsyncStorage for the cache and SecureStore for native session credentials.
+- **Recipes** use normalized ingredient names, coverage, urgency, and a penalty for missing ingredients. Expired batches stay visible in a separate pantry section and never count toward a match.
+- **Scans** accept one JPEG up to 5 MB. The default path keeps the upload in memory temporarily. The server validates detections, sends progress over Socket.IO and accepts confirmation once in a database transaction. The phone polls if it misses an event.
+- **Sign-in** uses a browser bridge for the managed Auth feasibility test. The API verifies the issuer and signature, then exchanges a single-use code bound to the phone's verifier for a rotating Crisper session. Run one API instance while pending codes and scan jobs are held in memory.
+
+## Optional live integrations
+
+Keep keys in the API environment. Never put service credentials in Expo public variables. Only enable free plans with a hard spending limit. The local demo needs no cloud credentials.
+
+| Integration | Setup and verification |
+| --- | --- |
+| [Neon managed Auth](https://neon.com/docs/auth/overview) | Use an isolated test branch with Auth enabled, configure its database URL, `NEON_AUTH_BASE_URL` and `NEON_AUTH_JWKS_URL`, and trust the API origin. Set `AUTH_MODE=neon`. Use a native build with the `crisper` scheme. Verify sign-up, email verification if enabled, sign-in, restart, logout and account deletion on the same test branch. Production mode requires Neon. |
+| [Groq vision](https://console.groq.com/docs/vision) | Set `VISION_PROVIDER=groq` and `GROQ_API_KEY` on a free account. Check the model in `GROQ_MODEL` against your account's available vision models. The app limits scan starts per user and caps total Groq attempts at 40 per UTC day. Provider token limits can stop scanning earlier. |
+| [Cloudflare R2](https://developers.cloudflare.com/r2/pricing/) | Optional. Leave disabled to avoid metered storage. If enabled, set the four R2 variables, use a private bucket, configure a one-day expiry policy, and enable the cleanup job. |
+| Expiry reminders | Configure EAS project ID and Android push credentials in a development build. Set the repository variable `CRISPER_API_URL` to the HTTPS API base ending in `/v1` and repository secret `JOB_SECRET` to match the API. The scheduled workflow skips unconfigured deployments. Test push delivery and opening filtered recipes on a real device. |
+
+## Verification and release status
+
+Run `npm run build`, `npm run typecheck`, `npm test`, and `npm run bundle -w @crisper/mobile`. Integration tests require the migrated, seeded local database and local/demo settings. CI creates an isolated PostgreSQL service. The managed Auth test signs fixtures with a temporary local issuer.
+
+This is a development build. Live Neon Auth, Groq photo recognition, optional R2 storage, device notifications and physical-device performance still need verification. Android export produces a JavaScript bundle. A signed APK, deployed API and demo video are pending.
