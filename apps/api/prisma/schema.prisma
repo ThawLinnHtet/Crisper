@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String     @id @default(uuid())
+  neonId         String?    @unique
+  email          String     @unique
+  passwordHash   String?
+  name           String?
+  timezone       String     @default("UTC")
+  notifyHour     Int?       @default(18)
+  preferences    String[]   @default([])
+  lastNotifiedOn String?
+  createdAt      DateTime   @default(now())
+  items          Item[]
+  scans          Scan[]
+  sessions       Session[]
+  saved          Saved[]
+  shopping       Shopping[]
+  devices        Device[]
+}
+
+model Session {
+  id         String   @id
+  userId     String
+  access     String   @unique
+  validUntil DateTime
+  expiresAt  DateTime
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Device {
+  token  String @id
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum Status {
+  ACTIVE
+  USED
+  DISCARDED
+}
+
+model Item {
+  id             String   @id @default(uuid())
+  userId         String
+  name           String
+  normalizedName String
+  category       String
+  quantity       Float?
+  unit           String?
+  addedAt        DateTime @default(now())
+  expiresAt      String
+  shelfLifeDays  Int
+  status         Status   @default(ACTIVE)
+  scanId         String?
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, expiresAt])
+}
+
+enum ScanStatus {
+  UPLOAD
+  QUEUED
+  PROCESSING
+  DONE
+  FAILED
+}
+
+model Scan {
+  id          String     @id @default(uuid())
+  userId      String
+  imageKey    String?    @unique
+  status      ScanStatus @default(UPLOAD)
+  result      Json?
+  error       String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  confirmedAt DateTime?
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model Recipe {
+  id          String   @id
+  title       String
+  timeMinutes Int
+  servings    Int      @default(2)
+  steps       String[]
+  tags        String[]
+  ingredients String[]
+  saved       Saved[]
+}
+
+model Saved {
+  userId   String
+  recipeId String
+  savedAt  DateTime @default(now())
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipe   Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, recipeId])
+}
+
+model Shopping {
+  id       String  @id @default(uuid())
+  userId   String
+  name     String
+  checked  Boolean @default(false)
+  recipeId String?
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Usage {
+  key   String @id
+  count Int    @default(0)
+}
