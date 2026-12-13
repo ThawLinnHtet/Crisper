@@ -51,10 +51,11 @@ import {
   Soup,
   Plus,
 } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { Theme, useColors, useMotion, Pop } from "./motion";
+export * from "./motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  palette,
+  surfaces,
   typography,
   duration,
   expiryState,
@@ -63,13 +64,6 @@ import {
   tabBar,
 } from "./tokens";
 export * from "./tokens";
-export const Theme = createContext<{ dark: boolean; haptics: boolean }>({
-  dark: false,
-  haptics: true,
-});
-export function useColors() {
-  return palette[useContext(Theme).dark ? "dark" : "light"];
-}
 type Children = { children?: React.ReactNode };
 export function T({
   children,
@@ -84,6 +78,11 @@ export function T({
   const c = useColors();
   return (
     <Text
+      accessibilityRole={
+        kind === "display" || kind === "title" || kind === "heading"
+          ? "header"
+          : undefined
+      }
       style={[
         typography[kind],
         { color: muted ? c.textSecondary : c.text },
@@ -143,29 +142,24 @@ export function Tap({
   disabled?: boolean;
 }) {
   const scale = useSharedValue(1),
-    reduced = useReducedMotion(),
-    { haptics } = useContext(Theme);
+    { reduced, pulse } = useMotion();
   const animation = useAnimatedStyle(() =>
     reduced
-      ? { opacity: scale.value === 1 ? 1 : 0.8 }
+      ? { opacity: scale.value === 1 ? 1 : 0.85 }
       : { transform: [{ scale: scale.value }] },
   );
   return (
     <Pressable
+      style={{ maxWidth: "100%" }}
       accessibilityRole={tab ? "tab" : "button"}
-      accessibilityState={{ selected, disabled }}
+      accessibilityState={{ selected, disabled, busy: disabled }}
       disabled={disabled}
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={3}
       onPressIn={() => {
         scale.value = scan ? 0.94 : 0.97;
-        if (haptics)
-          void Haptics.impactAsync(
-            scan
-              ? Haptics.ImpactFeedbackStyle.Medium
-              : Haptics.ImpactFeedbackStyle.Light,
-          ).catch(() => {});
+        pulse(scan ? "medium" : "light");
       }}
       onPressOut={() =>
         (scale.value = reduced ? 1 : withSpring(1, springs.snappy))
@@ -270,7 +264,10 @@ export function Chip({
         }}
       >
         <Icon size={16} color={active ? c.tab.pillFg : c.primary} />
-        <T kind="label" style={active ? { color: c.tab.pillFg } : undefined}>
+        <T
+          kind="label"
+          style={{ flexShrink: 1, color: active ? c.tab.pillFg : c.text }}
+        >
           {name}
         </T>
       </Row>
@@ -280,24 +277,33 @@ export function Chip({
 const Arc = Animated.createAnimatedComponent(Circle);
 export function Ring({ days, life }: { days: number; life: number }) {
   const c = useColors(),
-    motion = useReducedMotion(),
-    value = useSharedValue(1),
+    { reduced: motion, active } = useMotion(),
+    value = useSharedValue(0),
     scale = useSharedValue(1);
   const radius = 22,
     len = 2 * Math.PI * radius;
   const state = expiryState(days);
+  const stroke = useSharedValue<string>(expiry[state]);
   useEffect(() => {
     value.value = withTiming(
       days < 0 ? 0 : Math.max(0.09, Math.min(1, days / Math.max(life, 1))),
       { duration: motion ? duration.fast : duration.slow },
     );
+    stroke.value = motion
+      ? expiry[state]
+      : withTiming(expiry[state], { duration: duration.base });
     scale.value =
-      !motion && state === "urgent"
-        ? withRepeat(withTiming(1.04, { duration: 800 }), -1, true)
+      active && !motion && state === "urgent"
+        ? withRepeat(
+            withTiming(1.04, { duration: duration.sweep / 2 }),
+            -1,
+            true,
+          )
         : 1;
     return () => cancelAnimation(scale);
-  }, [days, life, motion, state]);
+  }, [days, life, motion, state, active]);
   const props = useAnimatedProps(() => ({
+    stroke: stroke.value,
     strokeDashoffset: len * (1 - value.value),
   }));
   const pulse = useAnimatedStyle(() => ({
@@ -320,7 +326,7 @@ export function Ring({ days, life }: { days: number; life: number }) {
           r={radius}
           fill="none"
           strokeWidth={7}
-          stroke={expiry[state]}
+
           strokeLinecap="round"
           strokeDasharray={[len, len]}
           rotation="-90"
@@ -485,7 +491,7 @@ export function Navigation({
 }) {
   const c = useColors(),
     inset = useSafeAreaInsets(),
-    reduce = useReducedMotion();
+    { reduced: reduce, saved, arrived } = useMotion();
   const [width, setWidth] = useState(0);
   const x = useSharedValue(0),
     y = useSharedValue(0);
@@ -497,9 +503,9 @@ export function Navigation({
     x.value = reduce ? target : withSpring(target, springs.gentle);
   }, [index, slot, reduce]);
   useEffect(() => {
-    y.value = withTiming(hidden ? 1 : 0, {
-      duration: reduce ? duration.fast : duration.base,
-    });
+    y.value = reduce
+      ? withTiming(hidden ? 1 : 0, { duration: duration.fast })
+      : withSpring(hidden ? 1 : 0, springs.gentle);
   }, [hidden, reduce]);
   const pill = useAnimatedStyle(() => ({
     transform: [{ translateX: x.value }],
@@ -577,20 +583,45 @@ export function Navigation({
               }}
             >
               <Row style={{ gap: 5 }}>
-                <Icon size={22} strokeWidth={2.1} color={color} />
+                <Pop
+                  small
+                  trigger={
+                    i === 0
+                      ? "pantry" + selected + arrived
+                      : i === 3
+                        ? "saved" + selected + saved
+                        : selected
+                  }
+                >
+                  <Icon size={22} strokeWidth={2.1} color={color} />
+                </Pop>
                 {selected && w >= 80 && (
-                  <T kind="label" style={{ fontSize: 13, color }}>
-                    {name}
-                  </T>
+                  <Animated.View
+                    entering={FadeIn.duration(
+                      reduce ? duration.fast : duration.base,
+                    )}
+                  >
+                    <T kind="label" style={{ fontSize: 13, color }}>
+                      {name}
+                    </T>
+                  </Animated.View>
                 )}
               </Row>
               {i === 0 && count > 0 && (
-                <View style={s.badge}>
-                  <Text
-                    style={{ color: "#fff", fontSize: 12, fontWeight: "600" }}
-                  >
-                    {count > 9 ? "9+" : count}
-                  </Text>
+                <View style={{ position: "absolute", right: 0, top: -2 }}>
+                  <Pop trigger={count}>
+                    <View style={s.badge}>
+                      <Text
+                        style={{
+                          color: "#fff",
+                          fontSize: 12,
+                          fontWeight: "600",
+                        }}
+                      >
+                        {count > 9 ? "9+" : count}
+                      </Text>
+                    </View>
+                  </Pop>
                 </View>
               )}
             </Tap>
@@ -644,10 +675,7 @@ const s = StyleSheet.create({
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: "#D64550",
-    position: "absolute",
-    right: 0,
-    top: -2,
+    backgroundColor: surfaces.badge,
     alignItems: "center",
     justifyContent: "center",
   },

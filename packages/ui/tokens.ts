@@ -45,7 +45,30 @@ export const spacing = {
 } as const;
 export const radius = { sm: 12, md: 20, lg: 28, pill: 999 } as const;
 
-export const duration = { fast: 120, base: 220, slow: 400, hero: 700 } as const;
+export const duration = {
+  fast: 120,
+  base: 220,
+  slow: 400,
+  hero: 700,
+  stagger: 40,
+  detection: 80,
+  flight: 500,
+  flightGap: 60,
+  sweep: 1600,
+  highlight: 600,
+  shake: 240,
+  shimmer: 1200,
+  loading: 300,
+  toast: 3000,
+  blink: 90,
+  idle: 2400,
+} as const;
+export const surfaces = {
+  scrim: "#08150c80",
+  highlight: "#2FA46326",
+  badge: "#C93240",
+  white: "#FFFFFF",
+} as const;
 export const springs = {
   snappy: { damping: 18, stiffness: 220 },
   gentle: { damping: 20, stiffness: 120 },

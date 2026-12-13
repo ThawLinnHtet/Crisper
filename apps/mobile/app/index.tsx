@@ -14,7 +14,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import NetInfo from "@react-native-community/netinfo";
 import Storage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
-import { Theme, Navigation, Page, palette } from "@crisper/ui";
+import {
+  MotionProvider,
+  MotionPause,
+  Skeleton,
+  Theme,
+  Navigation,
+  Page,
+  palette,
+} from "@crisper/ui";
 import { Welcome } from "../src/Welcome";
 import { Pantry, EditItem } from "../src/Pantry";
 import { Recipes } from "../src/Recipes";
@@ -130,105 +138,115 @@ export default function Home() {
   const colors = palette[dark ? "dark" : "light"];
   return (
     <Theme.Provider value={{ dark, haptics }}>
-      <SafeAreaView
-        style={{ flex: 1, backgroundColor: colors.bg }}
-        edges={["top", "left", "right"]}
-      >
-        <StatusBar style={dark ? "light" : "dark"} />
-        {!ready || seen === undefined || (user && user.id !== owner) ? (
-          <View className="flex-1 justify-center">
-            <ActivityIndicator color={colors.primary} />
-          </View>
-        ) : !user ? (
-          <Welcome
-            onboarded={seen}
-            finish={() => preference("onboarded", setSeen)(true)}
-          />
-        ) : (
-          <>
-            <ScrollView
-              ref={scroll}
-              keyboardShouldPersistTaps="handled"
-              scrollEventThrottle={32}
-              onScroll={({ nativeEvent: e }) => {
-                const y = e.contentOffset.y;
-                if (
-                  y < 24 ||
-                  y + e.layoutMeasurement.height >= e.contentSize.height - 12
-                )
-                  hide(false);
-                else if (Math.abs(y - last.current) > 4) hide(y > last.current);
-                last.current = y;
-              }}
-              refreshControl={
-                <RefreshControl
-                  refreshing={busy}
-                  onRefresh={async () => {
-                    setBusy(true);
-                    try {
-                      await sync();
-                      await client.invalidateQueries();
-                    } finally {
-                      setBusy(false);
-                    }
+      <MotionProvider>
+        <SafeAreaView
+          style={{ flex: 1, backgroundColor: colors.bg }}
+          edges={["top", "left", "right"]}
+        >
+          <StatusBar style={dark ? "light" : "dark"} />
+          {!ready || seen === undefined || (user && user.id !== owner) ? (
+            <View className="flex-1 justify-center">
+              <Skeleton />
+            </View>
+          ) : !user ? (
+            <Welcome
+              onboarded={seen}
+              finish={() => preference("onboarded", setSeen)(true)}
+            />
+          ) : (
+            <>
+              <MotionPause paused={scan || edit !== undefined}>
+                <ScrollView
+                  ref={scroll}
+                  keyboardShouldPersistTaps="handled"
+                  scrollEventThrottle={32}
+                  onScroll={({ nativeEvent: e }) => {
+                    const y = e.contentOffset.y;
+                    if (
+                      y < 24 ||
+                      y + e.layoutMeasurement.height >=
+                        e.contentSize.height - 12
+                    )
+                      hide(false);
+                    else if (Math.abs(y - last.current) > 4)
+                      hide(y > last.current);
+                    last.current = y;
+                  }}
+                  refreshControl={
+                    <RefreshControl
+                      refreshing={busy}
+                      onRefresh={async () => {
+                        setBusy(true);
+                        try {
+                          await sync();
+                          await client.invalidateQueries();
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    />
+                  }
+                  contentContainerStyle={{
+                    padding: 16,
+                    gap: 16,
+                    paddingBottom: 148,
+                  }}
+                >
+                  {page === "Pantry" && (
+                    <Pantry
+                      add={(i) => setEdit(i || null)}
+                      scan={() => setScan(true)}
+                    />
+                  )}
+                  {page === "Recipes" && (
+                    <Recipes
+                      user={user}
+                      urgent={urgent}
+                      setUrgent={setUrgent}
+                    />
+                  )}
+                  {page === "Saved" && <Saved user={user} />}
+                  {page === "Profile" && (
+                    <Profile
+                      user={user}
+                      haptics={haptics}
+                      dark={dark}
+                      setDark={preference("dark", setDark)}
+                      setHaptics={preference("haptics", setHaptics)}
+                    />
+                  )}
+                </ScrollView>
+              </MotionPause>
+              <Navigation
+                active={page}
+                count={count}
+                change={navigate}
+                hidden={hidden}
+              />
+              {edit !== undefined && (
+                <EditItem
+                  item={edit || undefined}
+                  close={() => setEdit(undefined)}
+                />
+              )}
+              {scan && (
+                <Scan
+                  close={() => setScan(false)}
+                  done={() => {
+                    setScan(false);
+                    navigate("Pantry");
+                  }}
+                  manual={() => {
+                    setScan(false);
+                    navigate("Pantry");
+                    setEdit(null);
                   }}
                 />
-              }
-              contentContainerStyle={{
-                padding: 16,
-                gap: 16,
-                paddingBottom: 148,
-              }}
-            >
-              {page === "Pantry" && (
-                <Pantry
-                  add={(i) => setEdit(i || null)}
-                  scan={() => setScan(true)}
-                />
               )}
-              {page === "Recipes" && (
-                <Recipes user={user} urgent={urgent} setUrgent={setUrgent} />
-              )}
-              {page === "Saved" && <Saved user={user} />}
-              {page === "Profile" && (
-                <Profile
-                  user={user}
-                  haptics={haptics}
-                  dark={dark}
-                  setDark={preference("dark", setDark)}
-                  setHaptics={preference("haptics", setHaptics)}
-                />
-              )}
-            </ScrollView>
-            <Navigation
-              active={page}
-              count={count}
-              change={navigate}
-              hidden={hidden}
-            />
-            {edit !== undefined && (
-              <EditItem
-                item={edit || undefined}
-                close={() => setEdit(undefined)}
-              />
-            )}
-            {scan && (
-              <Scan
-                close={() => setScan(false)}
-                done={() => {
-                  setScan(false);
-                  navigate("Pantry");
-                }}
-                manual={() => {
-                  setScan(false);
-                  navigate("Pantry");
-                  setEdit(null);
-                }}
-              />
-            )}
-          </>
-        )}
-      </SafeAreaView>
+            </>
+          )}
+        </SafeAreaView>
+      </MotionProvider>
     </Theme.Provider>
   );
 }
