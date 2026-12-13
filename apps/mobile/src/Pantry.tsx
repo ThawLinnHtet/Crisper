@@ -2,11 +2,7 @@ import React, { useState } from "react";
 import { Alert, View } from "react-native";
 import { Camera, Plus, ChevronRight } from "lucide-react-native";
 import { randomUUID } from "expo-crypto";
-import Animated, {
-  FadeInDown,
-  useReducedMotion,
-  FadeIn,
-} from "react-native-reanimated";
+import Animated, { FadeInDown, FadeOut, FadeIn } from "react-native-reanimated";
 import {
   Button,
   Card,
@@ -21,6 +17,9 @@ import {
   useColors,
   expiryState,
   duration,
+  useMotion,
+  Skeleton,
+  surfaces,
 } from "@crisper/ui";
 import { days, Item, report } from "./api";
 import { changeItem, pantry, sync } from "./pantryStore";
@@ -42,6 +41,8 @@ export function EditItem({
   close: () => void;
   review?: (i: Item) => void;
 }) {
+  const { notify, pulse } = useMotion();
+  const [saving, setSaving] = useState(false);
   const [name, setName] = useState(item?.name || ""),
     [qty, setQty] = useState(item?.quantity?.toString() || ""),
     [unit, setUnit] = useState(item?.unit || ""),
@@ -75,13 +76,39 @@ export function EditItem({
       expiresAt: date,
       shelfLifeDays: item?.shelfLifeDays || 5,
     };
-    if (review) review(next);
-    else await changeItem(next, item ? "edit" : "add");
-    close();
+    if (saving) return;
+    if (review) {
+      review(next);
+      close();
+      return;
+    }
+    setSaving(true);
+    try {
+      await changeItem(next, item ? "edit" : "add");
+      close();
+      notify(item ? "Changes saved" : next.name + " added to pantry");
+    } finally {
+      setSaving(false);
+    }
   }
   function mark(action: "USED" | "DISCARDED" | "delete") {
     if (!item) return;
-    const run = () => changeItem(item, action).then(close).catch(report);
+    const run = () =>
+      changeItem(item, action)
+        .then(() => {
+          close();
+          pulse("medium");
+          notify(
+            item.name +
+              {
+                USED: " marked as used",
+                DISCARDED: " marked as discarded",
+                delete: " deleted",
+              }[action],
+            "info",
+          );
+        })
+        .catch(report);
     if (action === "delete")
       Alert.alert(
         "Delete " + item.name + "?",
@@ -137,7 +164,7 @@ export function EditItem({
         Dates are estimates. Check the packaging and adjust as needed.
       </T>
       {!!error && <T>{error}</T>}
-      <Button onPress={() => save().catch(report)}>
+      <Button busy={saving} onPress={() => save().catch(report)}>
         {review ? "Keep item" : item ? "Save changes" : "Add to pantry"}
       </Button>
       {item && !review && (
@@ -159,13 +186,15 @@ export function EditItem({
 export function Pantry({
   add,
   scan,
+  newest = [],
 }: {
+  newest?: string[];
   add: (item?: Item) => void;
   scan: () => void;
 }) {
   const { items, offline, writes, ready } = pantry();
   const c = useColors(),
-    reduced = useReducedMotion();
+    { reduced } = useMotion();
   const ordered = [...items].sort((a, b) =>
     a.expiresAt.localeCompare(b.expiresAt),
   );
@@ -203,7 +232,7 @@ export function Pantry({
         </Tap>
       )}
       {!ready ? (
-        <T>Opening pantry…</T>
+        <Skeleton />
       ) : !items.length ? (
         <Card style={{ paddingVertical: 32, alignItems: "center" }}>
           <Mascot />
@@ -246,7 +275,7 @@ export function Pantry({
                     }[state]
                   }
                 </T>
-                {group.map((i, index) => {
+                {group.map((i) => {
                   const left = days(i.expiresAt);
                   return (
                     <Animated.View
@@ -255,7 +284,8 @@ export function Pantry({
                         reduced
                           ? FadeIn.duration(duration.fast)
                           : FadeInDown.duration(duration.base).delay(
-                              Math.min(index, 7) * 40,
+                              Math.min(ordered.indexOf(i), 7) *
+                                duration.stagger,
                             )
                       }
                     >
@@ -286,6 +316,7 @@ export function Pantry({
                             </View>
                             <ChevronRight color={c.textSecondary} size={18} />
                           </Row>
+                          {newest.includes(i.id) && <Highlight />}
                         </Card>
                       </Tap>
                     </Animated.View>
@@ -307,4 +338,27 @@ export function Pantry({
       )}
     </>
   );
+}
+function Highlight() {
+  const { reduced } = useMotion();
+  const [show, set] = useState(true);
+  React.useEffect(() => {
+    const timer = setTimeout(
+      () => set(false),
+      reduced ? duration.fast : duration.base,
+    );
+    return () => clearTimeout(timer);
+  }, [reduced]);
+  return show ? (
+    <Animated.View
+      pointerEvents="none"
+      exiting={FadeOut.duration(reduced ? duration.fast : duration.highlight)}
+      style={{
+        position: "absolute",
+        inset: 0,
+        borderRadius: 20,
+        backgroundColor: surfaces.highlight,
+      }}
+    />
+  ) : null;
 }

@@ -11,7 +11,8 @@ import {
   Field,
   Sheet,
   T,
-  Tap,
+  useMotion,
+  Skeleton,
   useColors,
   Chip,
   Ring,
@@ -66,6 +67,7 @@ export function Profile({
   setDark: (b: boolean) => void;
   setHaptics: (b: boolean) => void;
 }) {
+  const { notify, pulse } = useMotion();
   const c = useColors(),
     [name, setName] = useState(user.name || ""),
     [hour, setHour] = useState(String(user.notifyHour ?? 18)),
@@ -104,7 +106,7 @@ export function Profile({
           variant="secondary"
           onPress={() =>
             profile({ name: name.trim() || null } as Partial<User>)
-              .then(() => Alert.alert("Name saved"))
+              .then(() => notify("Name saved"))
               .catch(report)
           }
         >
@@ -132,7 +134,7 @@ export function Profile({
           onPress={() =>
             /^([01]?\d|2[0-3])$/.test(hour)
               ? reminder(Number(hour))
-                  .then(() => Alert.alert("Reminders enabled"))
+                  .then(() => notify("Reminders enabled"))
                   .catch(report)
               : Alert.alert("Enter an hour from 0 to 23")
           }
@@ -140,7 +142,14 @@ export function Profile({
           Enable reminders
         </Button>
         {user.notifyHour !== null && (
-          <Button variant="ghost" onPress={() => reminder(null).catch(report)}>
+          <Button
+            variant="ghost"
+            onPress={() =>
+              reminder(null)
+                .then(() => notify("Reminders off", "info"))
+                .catch(report)
+            }
+          >
             Turn off reminders
           </Button>
         )}
@@ -152,7 +161,10 @@ export function Profile({
           <Switch
             accessibilityLabel="Dark mode"
             value={dark}
-            onValueChange={setDark}
+            onValueChange={(v) => {
+              pulse();
+              setDark(v);
+            }}
             trackColor={{ true: c.primary }}
           />
         </Row>
@@ -184,7 +196,12 @@ export function Profile({
       </Button>
       {gallery && (
         <Sheet title="Component gallery" close={() => setGallery(false)}>
-          <Mascot />
+          <Row>
+            {(["idle", "thinking", "happy"] as const).map((mood) => (
+              <Mascot key={mood} mood={mood} size={84} />
+            ))}
+          </Row>
+          <Skeleton rows={1} />
           <Row>
             <Chip name="Eggs" onPress={() => {}} />
             <Chip name="Spinach" active onPress={() => {}} />
@@ -195,6 +212,8 @@ export function Profile({
             ))}
           </Row>
           <Dish title="Spinach omelette" />
+          <Dish title="Mango smoothie" />
+          <Dish title="Carrot fried rice" />
           {(["primary", "accent", "secondary", "ghost"] as const).map((v) => (
             <Button key={v} variant={v} onPress={() => {}}>
               {v}
