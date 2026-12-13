@@ -74,7 +74,7 @@ export async function createApp() {
   app.use("/v1/scans/image", raw({ type: "image/jpeg", limit: "5mb" }));
   app.use("/v1", rateLimit({ windowMs: 60000, limit: 240 }));
   app.use(
-    ["/v1/auth/register", "/v1/auth/login", "/v1/auth/handoff"],
+    ["/v1/auth/register", "/v1/auth/login"],
     rateLimit({ windowMs: 60000, limit: 5 }),
   );
   app.useGlobalFilters(new Errors());

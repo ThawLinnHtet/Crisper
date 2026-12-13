@@ -27,7 +27,7 @@ Use non-sensitive images during development. Expiry dates are estimates. Check t
 
 ### Expo Go on a phone
 
-Use [Expo Go for SDK 58](https://expo.dev/go) and connect both devices to the same Wi-Fi. Start Metro with `npm run mobile -- --go --lan --port 8082 --clear` and scan the new QR code. Keep that terminal open. Use local sign-in for Expo Go. Managed sign-in uses the Crisper app scheme and push reminders require a native build.
+Use [Expo Go for SDK 58](https://expo.dev/go) and connect both devices to the same Wi-Fi. Start Metro with `npm run mobile -- --go --lan --port 8082 --clear` and scan the new QR code. Keep that terminal open. In-app email/password sign-in works in Expo Go for both local and Neon Auth modes. Push reminders require a native build.
 
 If a VPN or virtual adapter changes the address on Windows, run the following in PowerShell. Adjust the adapter name if necessary.
 
@@ -43,8 +43,7 @@ If the phone cannot reach Metro on Wi-Fi, open a new terminal, sign in with `npx
 ```mermaid
 flowchart LR
   Phone[Expo and NativeWind] -->|REST and Socket.IO| API[NestJS]
-  Phone -->|Browser sign-in| Auth[Neon managed Auth]
-  Auth -->|Signed identity via browser| API
+  API -->|Email/password & JWKS| Auth[Neon managed Auth]
   API -->|Prisma| DB[(PostgreSQL)]
   Phone -->|Optional signed upload| R2[Private R2 bucket]
   API -->|Photo or short-lived URL| Vision[Groq vision]
@@ -56,7 +55,7 @@ flowchart LR
 - **Pantry** uses a per-account cache with queued writes. A stable item ID helps prevent duplicate creates on reconnect. The app uses AsyncStorage for the cache and SecureStore for native session credentials.
 - **Recipes** use normalized ingredient names, coverage, urgency, and a penalty for missing ingredients. Expired batches stay visible in a separate pantry section and never count toward a match.
 - **Scans** accept one JPEG up to 5 MB. The default path keeps the upload in memory temporarily. The server validates detections, sends progress over Socket.IO and accepts confirmation once in a database transaction. The phone polls if it misses an event.
-- **Sign-in** uses a browser bridge for the managed Auth feasibility test. The API verifies the issuer and signature, then exchanges a single-use code bound to the phone's verifier for a rotating Crisper session. Run one API instance while pending codes and scan jobs are held in memory.
+- **Sign-in** uses Crisper's native email/password screen in both local and managed Neon modes. In `AUTH_MODE=neon`, the API delegates credential verification to Neon Managed Auth, verifies the returned JWT against Neon's JWKS, and issues a rotating Crisper session. Run one API instance while scan jobs are held in memory.
 
 ## Optional live integrations
 
@@ -64,7 +63,7 @@ Keep keys in the API environment. Never put service credentials in Expo public v
 
 | Integration | Setup and verification |
 | --- | --- |
-| [Neon managed Auth](https://neon.com/docs/auth/overview) | Use an isolated test branch with Auth enabled, configure its database URL, `NEON_AUTH_BASE_URL` and `NEON_AUTH_JWKS_URL`, and trust the API origin. Set `AUTH_MODE=neon`. Use a native build with the `crisper` scheme. Verify sign-up, email verification if enabled, sign-in, restart, logout and account deletion on the same test branch. Production mode requires Neon. |
+| [Neon managed Auth](https://neon.com/docs/auth/overview) | Use an isolated test branch with Auth enabled, configure its database URL, `NEON_AUTH_BASE_URL` and `NEON_AUTH_JWKS_URL`, and trust the API origin. Set `AUTH_MODE=neon`. Verify sign-up, email verification if enabled, sign-in, restart, logout and account deletion on the same test branch. Production mode requires Neon. |
 | [Groq vision](https://console.groq.com/docs/vision) | Set `VISION_PROVIDER=groq` and `GROQ_API_KEY` on a free account. Check the model in `GROQ_MODEL` against your account's available vision models. The app limits scan starts per user and caps total Groq attempts at 40 per UTC day. Provider token limits can stop scanning earlier. |
 | [Cloudflare R2](https://developers.cloudflare.com/r2/pricing/) | Optional. Leave disabled to avoid metered storage. If enabled, set the four R2 variables, use a private bucket, configure a one-day expiry policy, and enable the cleanup job. |
 | Expiry reminders | Configure EAS project ID and Android push credentials in a development build. Set the repository variable `CRISPER_API_URL` to the HTTPS API base ending in `/v1` and repository secret `JOB_SECRET` to match the API. The scheduled workflow skips unconfigured deployments. Test push delivery and opening filtered recipes on a real device. |
@@ -75,10 +74,10 @@ The demo API runs on Render’s free plan. Check [service health](https://crispe
 
 Use [render.yaml](render.yaml) with a free workspace without a payment method. The service uses the existing migrated Neon database. For a new database, run the migration and recipe seed steps above first. Supply the five values marked `sync: false` in Render from the API environment. Keep provider keys out of the mobile app. Deploy manually after CI passes.
 
-Check `/v1/health`, `/v1/auth/mode` and `/docs` on the service URL. Add the exact HTTPS origin to Neon Auth’s trusted domains. Set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` to the service URL ending in `/v1` and restart Metro. Use a native Crisper build for managed sign-in.
+Check `/v1/health`, `/v1/auth/mode` and `/docs` on the service URL. Add the exact HTTPS origin to Neon Auth’s trusted domains. Set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` to the service URL ending in `/v1` and restart Metro. Expo Go can use the same in-app sign-in screen.
 
 ## Verification and release status
 
 Run `npm run build`, `npm run typecheck`, `npm test`, and `npm run bundle -w @crisper/mobile`. Integration tests require the migrated, seeded local database and local/demo settings. CI creates an isolated PostgreSQL service. The managed Auth test signs fixtures with a temporary local issuer.
 
-This is a development build. A live API check used a disposable Neon account to verify sign-up, sign-in, token exchange, refresh and account deletion. Groq identified tomatoes in a synthetic image, and confirming the scan saved the result to the pantry. The native browser return to Crisper, recognition accuracy on real fridge photos, optional R2 storage, device notifications and physical-device performance still need verification. Android export produces a JavaScript bundle. A signed APK and demo video are pending.
+This is a development build. A live API check used a disposable Neon account to verify sign-up, sign-in, refresh and account deletion. Groq identified tomatoes in a synthetic image, and confirming the scan saved the result to the pantry. Native device sign-in, recognition accuracy on real fridge photos, optional R2 storage, device notifications and physical-device performance still need verification. Android export produces a JavaScript bundle. A signed APK and demo video are pending.

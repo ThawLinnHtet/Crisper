@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { createApp } from "../src/app";
-import { digest, Handoffs, db } from "../src/auth";
+import { db } from "../src/auth";
 import { after, dateAt, normalize, shelf } from "../src/domain";
 import { recipes } from "../src/seed";
 import { parseDetections } from "../src/scans";
@@ -32,13 +32,6 @@ test("canonical names, defaults, timezones and original seed coverage", () => {
     "2026-01-02",
   );
   assert.equal(new Set(recipes.map((r) => r.id)).size, 60);
-});
-test("mobile handoff requires proof and cannot be replayed", () => {
-  const pending = new Handoffs();
-  const key = pending.create("id", "test@example.org", digest("secret"));
-  assert.throws(() => pending.consume(key, "wrong"));
-  assert.equal(pending.consume(key, "secret").subject, "id");
-  assert.throws(() => pending.consume(key, "secret"));
 });
 test(
   "local Postgres journey and ownership boundaries",

@@ -1,1 +1,49 @@
-{"expo":{"name":"Crisper","slug":"crisper","scheme":"crisper","version":"1.0.0","orientation":"portrait","userInterfaceStyle":"automatic","plugins":["expo-router","expo-secure-store","expo-notifications",["expo-camera",{"cameraPermission":"Use the camera to identify your groceries.","recordAudioAndroid":false}],["expo-image-picker",{"photosPermission":"Pick a photo of your groceries.","microphonePermission":false}]],"android":{"package":"app.crisper.mobile","permissions":["CAMERA"]},"ios":{"bundleIdentifier":"app.crisper.mobile"}}}
+{
+  "expo": {
+    "name": "Crisper",
+    "slug": "crisper",
+    "scheme": "crisper",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-notifications",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Use the camera to identify your groceries.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Pick a photo of your groceries.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "android": {
+      "package": "app.crisper.mobile",
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "app.crisper.mobile"
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "298350cf-5834-45a7-8a11-a5dca30744a3"
+      }
+    },
+    "owner": "thawlinnhtet"
+  }
+}

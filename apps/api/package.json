@@ -2,14 +2,13 @@
   "name": "@crisper/api",
   "private": true,
   "scripts": {
-    "dev": "npm run browser && tsx watch src/main.ts",
-    "build": "prisma generate && tsc && npm run browser",
+    "dev": "tsx watch src/main.ts",
+    "build": "prisma generate && tsc",
     "start": "node dist/main.js",
     "db": "prisma generate && prisma migrate deploy",
     "seed": "tsx src/seed.ts",
     "typecheck": "prisma generate && tsc --noEmit",
-    "test": "tsx --test test/*.test.ts",
-    "browser": "esbuild browser/client.ts --bundle --outfile=dist/client.js --platform=browser"
+    "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11",
@@ -26,7 +25,6 @@
     "zod": "^4",
     "express-rate-limit": "^8",
     "helmet": "^8",
-    "@neon/auth": "0.8.2",
     "jose": "^6"
   },
   "devDependencies": {
@@ -34,7 +32,6 @@
     "tsx": "^4.20",
     "@types/express": "^5",
     "supertest": "^7.1.4",
-    "@types/supertest": "^6",
-    "esbuild": "^0.27.0"
+    "@types/supertest": "^6"
   }
 }

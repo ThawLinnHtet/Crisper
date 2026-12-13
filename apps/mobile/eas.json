@@ -1,1 +1,17 @@
-{"build":{"preview":{"distribution":"internal","android":{"buildType":"apk"}}}}
+{
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_DISABLE_PUSH": "1",
+        "EXPO_PUBLIC_API_URL": "https://crisper-api.onrender.com/v1"
+      }
+    }
+  },
+  "cli": {
+    "appVersionSource": "local"
+  }
+}

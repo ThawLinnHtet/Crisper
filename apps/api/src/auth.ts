@@ -3,13 +3,12 @@ import {
   Body,
   Controller,
   Get,
-  Header,
+  HttpException,
   Injectable,
   Inject,
   Post,
   UnauthorizedException,
   Req,
-  Res,
   CanActivate,
   ExecutionContext,
   SetMetadata,
@@ -17,8 +16,7 @@ import {
 import { Reflector } from "@nestjs/core";
 import { PrismaClient, User } from "@prisma/client";
 import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
-import { resolve } from "node:path";
-import type { Response, Request } from "express";
+import type { Request } from "express";
 import { z } from "zod";
 import { day, publicUser } from "./domain";
 export const db = new PrismaClient();
@@ -96,36 +94,6 @@ async function issue(user: User) {
   return { access, refresh, user: publicUser(user) };
 }
 const code = z.string().regex(/^[a-f0-9]{64}$/);
-export class Handoffs {
-  private codes = new Map<
-    string,
-    { subject: string; email: string; challenge: string; expires: number }
-  >();
-  create(subject: string, email: string, challenge: string) {
-    for (const [key, value] of this.codes)
-      if (value.expires <= Date.now()) this.codes.delete(key);
-    const key = secret();
-    this.codes.set(key, {
-      subject,
-      email,
-      challenge,
-      expires: Date.now() + 60000,
-    });
-    return key;
-  }
-  consume(key: string, verifier: string) {
-    const item = this.codes.get(key);
-    if (
-      !item ||
-      item.expires <= Date.now() ||
-      item.challenge !== digest(verifier)
-    )
-      throw new UnauthorizedException();
-    this.codes.delete(key);
-    return item;
-  }
-}
-const pending = new Handoffs();
 let keys:
   | ReturnType<
       typeof import("jose", {
@@ -150,6 +118,119 @@ export async function verifyIdentity(token: string) {
     email: z.email().parse(payload.email).toLowerCase(),
   };
 }
+function neonBase() {
+  const url = process.env.NEON_AUTH_BASE_URL;
+  if (!url) throw new HttpException("Sign-in unavailable.", 502);
+  return url.replace(/\/+$/, "");
+}
+function cookieHeader(res: globalThis.Response) {
+  const list =
+    typeof res.headers.getSetCookie === "function"
+      ? res.headers.getSetCookie()
+      : [];
+  return list
+    .map((c) => c.split(";")[0]?.trim())
+    .filter(Boolean)
+    .join("; ");
+}
+async function neonAuthenticate(
+  action: "register" | "login",
+  email: string,
+  password: string,
+) {
+  const base = neonBase();
+  const origin =
+    process.env.RENDER_EXTERNAL_URL ||
+    process.env.API_ORIGIN ||
+    "http://localhost:3000";
+  const path = action === "register" ? "/sign-up/email" : "/sign-in/email";
+  const payload =
+    action === "register"
+      ? { email, password, name: email.split("@")[0] || "Crisper" }
+      : { email, password };
+  let res: globalThis.Response;
+  try {
+    res = await fetch(base + path, {
+      method: "POST",
+      signal: AbortSignal.timeout(15000),
+      headers: {
+        "Content-Type": "application/json",
+        Origin: origin,
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new HttpException("Sign-in service unavailable. Try again.", 502);
+  }
+  const body = (await res.json().catch(() => null)) as {
+    message?: string;
+    code?: string;
+  } | null;
+  if (!res.ok) {
+    const code = body?.code || "";
+    if (res.status === 401 || code.includes("INVALID_EMAIL_OR_PASSWORD"))
+      throw new UnauthorizedException("Check your email and password.");
+    if (res.status === 409 || code.includes("USER_ALREADY_EXISTS"))
+      throw new HttpException(
+        "An account with this email already exists.",
+        409,
+      );
+    if (code === "INVALID_ORIGIN")
+      throw new HttpException("Sign-in service configuration error.", 502);
+    if (code.includes("EMAIL_NOT_VERIFIED"))
+      throw new HttpException("Verify your email, then sign in again.", 403);
+    if (res.status === 429)
+      throw new HttpException("Too many attempts. Try again in a moment.", 429);
+    if (res.status >= 400 && res.status < 500)
+      throw new BadRequestException(body?.message || "Could not sign in.");
+    throw new HttpException("Sign-in service unavailable. Try again.", 502);
+  }
+  const cookies = cookieHeader(res);
+  let jwt = res.headers.get("set-auth-jwt") || "";
+  try {
+    if (!jwt && cookies) {
+      try {
+        const tokenRes = await fetch(base + "/token", {
+          method: "GET",
+          signal: AbortSignal.timeout(15000),
+          headers: { Cookie: cookies, Origin: origin },
+        });
+        if (tokenRes.ok) {
+          const tokenBody = (await tokenRes.json().catch(() => null)) as {
+            token?: string;
+          } | null;
+          jwt = tokenBody?.token || tokenRes.headers.get("set-auth-jwt") || "";
+        }
+      } catch {
+        throw new HttpException("Sign-in service unavailable. Try again.", 502);
+      }
+    }
+  } finally {
+    if (cookies) {
+      void fetch(base + "/sign-out", {
+        method: "POST",
+        signal: AbortSignal.timeout(5000),
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: cookies,
+          Origin: origin,
+        },
+        body: "{}",
+      }).catch(() => {});
+    }
+  }
+  if (!jwt && cookies)
+    throw new HttpException("Sign-in service unavailable. Try again.", 502);
+  if (!jwt)
+    throw new HttpException("Verify your email, then sign in again.", 403);
+  const { subject: neonId, email: verifiedEmail } = await verifyIdentity(jwt);
+  const user = await db.user.upsert({
+    where: { neonId },
+    create: { neonId, email: verifiedEmail },
+    update: { email: verifiedEmail },
+  });
+  return issue(user);
+}
 @open()
 @Controller("auth")
 export class Auth {
@@ -160,9 +241,10 @@ export class Auth {
     };
   }
   @Post("register") async register(@Body() data: unknown) {
+    const { email, password } = creds.parse(data);
+    if (managed()) return neonAuthenticate("register", email, password);
     assertLocal();
-    const { email, password } = creds.parse(data),
-      salt = secret();
+    const salt = secret();
     const hash = await passwordHash(password, salt);
     return issue(
       await db.user.create({
@@ -171,8 +253,9 @@ export class Auth {
     );
   }
   @Post("login") async login(@Body() data: unknown) {
-    assertLocal();
     const { email, password } = creds.parse(data);
+    if (managed()) return neonAuthenticate("login", email, password);
+    assertLocal();
     const user = await db.user.findUnique({ where: { email } });
     const [salt, hash] = user?.passwordHash?.split(":") ?? [secret(), ""];
     const key = await passwordHash(password, salt);
@@ -198,47 +281,5 @@ export class Auth {
   @Post("logout") async logout(@Body("refresh") token: string) {
     await db.session.deleteMany({ where: { id: digest(code.parse(token)) } });
     return { ok: true };
-  }
-  @Get("browser") @Header("Content-Type", "text/html") browser(
-    @Res() res: Response,
-  ) {
-    if (!managed()) throw new BadRequestException();
-    res.setHeader(
-      "Content-Security-Policy",
-      "default-src 'self'; connect-src 'self' " +
-        new URL(process.env.NEON_AUTH_BASE_URL!).origin +
-        "; style-src 'unsafe-inline'; frame-ancestors 'none'",
-    );
-    res.sendFile(resolve("browser/index.html"));
-  }
-  @Get("client.js") script(@Res() res: Response) {
-    res.sendFile(resolve("dist/client.js"));
-  }
-  @Get("config") config() {
-    return { url: process.env.NEON_AUTH_BASE_URL };
-  }
-  @Post("handoff") async handoff(@Body() body: unknown) {
-    if (!managed()) throw new UnauthorizedException();
-    const data = z
-      .object({ token: z.string().max(8192), challenge: code })
-      .parse(body);
-    const identity = await verifyIdentity(data.token);
-    return {
-      code: pending.create(identity.subject, identity.email, data.challenge),
-    };
-  }
-  @Post("exchange") async exchange(@Body() body: unknown) {
-    if (!managed()) throw new UnauthorizedException();
-    const data = z.object({ code, verifier: code }).parse(body);
-    const { subject: neonId, email } = pending.consume(
-      data.code,
-      data.verifier,
-    );
-    const user = await db.user.upsert({
-      where: { neonId },
-      create: { neonId, email },
-      update: { email },
-    });
-    return issue(user);
   }
 }

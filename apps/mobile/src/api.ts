@@ -1,6 +1,4 @@
 import * as Secure from "expo-secure-store";
-import * as Crypto from "expo-crypto";
-import * as Browser from "expo-web-browser";
 import { Alert, Platform } from "react-native";
 import { create } from "zustand";
 import Storage from "@react-native-async-storage/async-storage";
@@ -116,8 +114,12 @@ export async function api<T = unknown>(
   retry = true,
 ): Promise<T> {
   const session = account.getState().session;
+  // A sleeping Render instance can take about a minute to accept sign-in.
   const controller = new AbortController(),
-    timer = setTimeout(() => controller.abort(), 30000);
+    timer = setTimeout(
+      () => controller.abort(),
+      path.startsWith("/auth/") ? 90000 : 30000,
+    );
   const image = body instanceof Blob;
   let res: Response;
   try {
@@ -154,39 +156,16 @@ export async function api<T = unknown>(
   return json;
 }
 export async function signIn(
-  mode: string,
   email: string,
   password: string,
   register: boolean,
 ) {
-  let session: Session;
-  if (mode === "neon") {
-    const verifier =
-      Crypto.randomUUID().replaceAll("-", "") +
-      Crypto.randomUUID().replaceAll("-", "");
-    const challenge = await Crypto.digestStringAsync(
-      Crypto.CryptoDigestAlgorithm.SHA256,
-      verifier,
-    );
-    const result = await Browser.openAuthSessionAsync(
-      base + "/auth/browser?challenge=" + challenge,
-      "crisper://auth",
-    );
-    if (result.type !== "success") return;
-    const code = new URL(result.url).searchParams.get("code");
-    session = await api<Session>(
-      "/auth/exchange",
-      "POST",
-      { code, verifier },
-      false,
-    );
-  } else
-    session = await api<Session>(
-      register ? "/auth/register" : "/auth/login",
-      "POST",
-      { email: email.trim(), password },
-      false,
-    );
+  const session = await api<Session>(
+    register ? "/auth/register" : "/auth/login",
+    "POST",
+    { email: email.trim(), password },
+    false,
+  );
   await remember(session);
 }
 export async function profile(data: Partial<Profile>) {

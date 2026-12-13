@@ -4,10 +4,8 @@ import { ScrollView, View, KeyboardAvoidingView, Platform } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import {
   useMotion,
-  Skeleton,
   duration,
   Button,
-  Card,
   Field,
   Mascot,
   T,
@@ -50,12 +48,21 @@ export function Welcome({
       ),
   });
   const { reduced, pulse } = useMotion();
-  const neon = mode.data?.mode === "neon";
   async function submit() {
+    if (!email.trim().includes("@")) {
+      pulse("error");
+      setError("Enter a valid email address.");
+      return;
+    }
+    if (password.length < 8) {
+      pulse("error");
+      setError("Password must be at least 8 characters.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
-      await signIn(mode.data!.mode, email, password, create);
+      await signIn(email, password, create);
     } catch (e) {
       pulse("error");
       setError(e instanceof Error ? e.message : "Try signing in again.");
@@ -124,59 +131,38 @@ export function Welcome({
           <>
             <T kind="display">Crisper</T>
             <T muted>Cook what you have.</T>
-            {mode.isLoading ? (
-              <Skeleton rows={2} />
-            ) : !mode.data ? (
-              <Card>
-                <T>Couldn’t reach Crisper. Check your connection.</T>
-                <Button onPress={() => void mode.refetch()}>Try again</Button>
-              </Card>
-            ) : (
-              <>
-                {!neon && (
-                  <>
-                    <Field
-                      label="Email"
-                      autoCapitalize="none"
-                      autoComplete="email"
-                      keyboardType="email-address"
-                      value={email}
-                      onChangeText={setEmail}
-                    />
-                    <Field
-                      label="Password"
-                      secureTextEntry
-                      value={password}
-                      onChangeText={setPassword}
-                      placeholder="At least 8 characters"
-                    />
-                  </>
-                )}
-                {!!error && <T>{error}</T>}
-                <Button onPress={submit} busy={busy}>
-                  {neon
-                    ? "Continue with Neon"
-                    : create
-                      ? "Create account"
-                      : "Sign in"}
-                </Button>
-                {!neon && (
-                  <Button
-                    variant="ghost"
-                    onPress={() => {
-                      setCreate(!create);
-                      setError("");
-                    }}
-                  >
-                    {create ? "Sign in instead" : "Create account"}
-                  </Button>
-                )}
-                {mode.data.demo && (
-                  <T kind="caption" muted>
-                    Demo mode uses sample scan results.
-                  </T>
-                )}
-              </>
+            <Field
+              label="Email"
+              autoCapitalize="none"
+              autoComplete="email"
+              keyboardType="email-address"
+              value={email}
+              onChangeText={setEmail}
+            />
+            <Field
+              label="Password"
+              secureTextEntry
+              value={password}
+              onChangeText={setPassword}
+              placeholder="At least 8 characters"
+            />
+            {!!error && <T>{error}</T>}
+            <Button onPress={submit} busy={busy}>
+              {create ? "Create account" : "Sign in"}
+            </Button>
+            <Button
+              variant="ghost"
+              onPress={() => {
+                setCreate(!create);
+                setError("");
+              }}
+            >
+              {create ? "Sign in instead" : "Create account"}
+            </Button>
+            {mode.data?.demo && (
+              <T kind="caption" muted>
+                Demo mode uses sample scan results.
+              </T>
             )}
           </>
         )}

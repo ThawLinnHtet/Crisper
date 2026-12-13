@@ -505,7 +505,7 @@ Fallback: if the socket drops, the app polls `GET /scans/:id` every 2 seconds.
 
 ## 11. Security and privacy
 
-- Managed Neon Auth feasibility test first. Use the Neon browser SDK with a one-time challenge-bound code for Expo. Development-only local accounts use salted scrypt hashes.
+- Use Crisper's native email and password form. The API authenticates with Neon and verifies the signed identity before issuing a Crisper session. Development-only local accounts use salted scrypt hashes.
 - Access tokens expire in 15 minutes. Refresh tokens last 30 days, are rotated on use, and stored hashed.
 - Rate limits: auth endpoints (for example 5 per minute per IP), scans (10 per user per day), general API (per-user limit).
 - Presigned upload URLs expire in 5 minutes and restrict content type and maximum size (5 MB).

@@ -148,7 +148,7 @@ export function Profile({
           </>
         ) : (
           <T muted>
-            Open a Crisper build on your phone to enable push reminders.
+            Push reminders are unavailable in this build.
           </T>
         )}
         {user.notifyHour !== null && (
