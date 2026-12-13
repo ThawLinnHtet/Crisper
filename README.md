@@ -6,9 +6,11 @@ Crisper helps you decide what to cook with the groceries you already have. Revie
 
 [![Light pantry, recipe suggestions and dark pantry](docs/screens/overview.png)](docs/screens/gallery.png)
 
-[View all nine screens](docs/screens/gallery.png) · [Individual captures](docs/screens/) · [Project spec](Crisper-Project-Spec.md) · [Design system](Crisper-Design-System.md)
+[View all 12 screens](docs/screens/gallery.png) · [Individual captures](docs/screens/) · [Motion checks](docs/motion.md) · [Project spec](Crisper-Project-Spec.md) · [Design system](Crisper-Design-System.md)
 
 The screenshots show the Expo web preview at 390 × 844 with sample data. Open `docs/screens/index.html` locally for a clickable gallery. The sign-in screen shows local development mode.
+
+Recipe illustrations and the tomato mascot use local SVG shapes. Reanimated drives the scan, recipe cards, draggable sheets, expiry rings and floating tabs. The app follows the device’s reduced motion setting. Profile controls haptics separately.
 
 ## Run locally
 
