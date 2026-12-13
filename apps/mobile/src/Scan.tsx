@@ -24,6 +24,7 @@ import { Camera, Check, Pencil, Trash2, X } from "lucide-react-native";
 import { io } from "socket.io-client";
 import Animated, { FadeIn, FadeInDown, ZoomIn } from "react-native-reanimated";
 import {
+  Page,
   Button,
   Card,
   Chip,
@@ -34,6 +35,7 @@ import {
   useMotion,
   Mascot,
   duration,
+  springs,
 } from "@crisper/ui";
 import { api, base, token, Item, report } from "./api";
 import { EditItem } from "./Pantry";
@@ -47,7 +49,7 @@ export function Scan({
   manual,
 }: {
   close: () => void;
-  done: (ids: string[]) => void;
+  done: (ids: string[], destination: Page) => void;
   manual: () => void;
 }) {
   const camera = useRef<CameraView>(null),
@@ -57,12 +59,12 @@ export function Scan({
     { reduced: reduce, pulse, notify } = useMotion();
   const [found, setFound] = useState<string[]>([]),
     [long, setLong] = useState(false);
-  const confirmed = useRef<string[]>([]);
-  function finish() {
+  const confirmed = useRef<Item[]>([]);
+  function finish(destination: Page = "Pantry") {
     if (!alive.current) return;
     alive.current = false;
-    const ids = confirmed.current;
-    done(ids);
+    const ids = confirmed.current.map((i) => i.id);
+    done(ids, destination);
     notify(
       ids.length === 1
         ? "1 item added to pantry"
@@ -219,7 +221,7 @@ export function Scan({
           }),
         ),
       });
-      confirmed.current = saved.map((i) => i.id);
+      confirmed.current = saved;
       if (!alive.current) {
         void sync();
         return;
@@ -240,7 +242,7 @@ export function Scan({
     <Modal
       visible
       animationType="none"
-      onRequestClose={stage === "done" ? finish : close}
+      onRequestClose={stage === "done" ? () => finish() : close}
     >
       <Animated.View
         style={{ flex: 1, backgroundColor: c.bg }}
@@ -251,13 +253,16 @@ export function Scan({
         }
       >
         {stage === "done" ? (
-          <Arrival names={selected.map((i) => i.name)} finish={finish} />
+          <Arrival
+            names={confirmed.current.map((i) => i.name)}
+            finish={finish}
+          />
         ) : (
           <SafeAreaView
             style={{ flex: 1, padding: 16, gap: 12, backgroundColor: c.bg }}
           >
             <Row style={{ justifyContent: "space-between" }}>
-              <T kind="title">
+              <T kind="title" style={{ flexShrink: 1 }}>
                 {stage === "review" ? "Review items" : "Scan my fridge"}
               </T>
               <Tap
@@ -274,10 +279,15 @@ export function Scan({
               </T>
             )}
             {stage === "camera" ? (
-              <>
+              <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 12 }}>
                 {perm?.granted ? (
                   <View
-                    style={{ flex: 1, overflow: "hidden", borderRadius: 28 }}
+                    style={{
+                      flexGrow: 1,
+                      minHeight: 208,
+                      overflow: "hidden",
+                      borderRadius: 28,
+                    }}
                   >
                     <CameraView
                       style={StyleSheet.absoluteFill}
@@ -326,18 +336,20 @@ export function Scan({
                 <Button variant="ghost" onPress={manual}>
                   Add manually
                 </Button>
-              </>
+              </ScrollView>
             ) : stage === "error" ? (
-              <ScanFailure>
-                <Card>
-                  <Mascot mood="thinking" />
-                  <T>{message}</T>
-                  <Button onPress={() => set("camera")}>Try again</Button>
-                  <Button variant="ghost" onPress={manual}>
-                    Add manually
-                  </Button>
-                </Card>
-              </ScanFailure>
+              <ScrollView>
+                <ScanFailure>
+                  <Card>
+                    <Mascot mood="thinking" />
+                    <T>{message}</T>
+                    <Button onPress={() => set("camera")}>Try again</Button>
+                    <Button variant="ghost" onPress={manual}>
+                      Add manually
+                    </Button>
+                  </Card>
+                </ScanFailure>
+              </ScrollView>
             ) : (
               <>
                 <View
@@ -376,6 +388,9 @@ export function Scan({
                               : ZoomIn.delay(
                                   Math.min(10, index) * duration.detection,
                                 )
+                                  .springify()
+                                  .damping(springs.bouncy.damping)
+                                  .stiffness(springs.bouncy.stiffness)
                           }
                           style={{
                             position: "absolute",

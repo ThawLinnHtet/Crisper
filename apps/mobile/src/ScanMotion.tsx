@@ -22,6 +22,7 @@ import {
   T,
   Mascot,
   Navigation,
+  Page,
   useMotion,
   useColors,
   surfaces,
@@ -239,7 +240,7 @@ export function Arrival({
   finish,
 }: {
   names: string[];
-  finish: () => void;
+  finish: (destination: Page) => void;
 }) {
   const { arrival, pulse, reduced } = useMotion(),
     items = pantry((s) => s.items);

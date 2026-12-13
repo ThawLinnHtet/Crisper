@@ -46,6 +46,7 @@ export default function Home() {
   const [dark, setDark] = useState(system === "dark"),
     [haptics, setHaptics] = useState(true),
     [seen, setSeen] = useState<boolean>();
+  const [scanKey, setScanKey] = useState(0);
   const [newest, setNewest] = useState<string[]>([]);
   useEffect(() => {
     if (!newest.length) return;
@@ -237,11 +238,16 @@ export default function Home() {
               )}
               {scan && (
                 <Scan
+                  key={scanKey}
                   close={() => setScan(false)}
-                  done={(ids) => {
+                  done={(ids, destination) => {
                     setNewest(ids);
+                    if (destination === "Scan") {
+                      setScanKey((key) => key + 1);
+                      return;
+                    }
                     setScan(false);
-                    navigate("Pantry");
+                    navigate(destination);
                   }}
                   manual={() => {
                     setScan(false);
