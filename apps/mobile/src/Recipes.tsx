@@ -1,18 +1,12 @@
-import React, { useState } from "react";
-import { View, Alert, useWindowDimensions } from "react-native";
-import {
-  Bookmark,
-  Check,
-  Clock,
-  Trash2,
-  SkipForward,
-} from "lucide-react-native";
+import React, { useRef, useState } from "react";
+import { View, useWindowDimensions } from "react-native";
+import { Bookmark, Clock, Trash2, SkipForward } from "lucide-react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  useReducedMotion,
+  FadeIn,
   withSpring,
   withTiming,
   runOnJS,
@@ -21,7 +15,11 @@ import {
   Button,
   Card,
   Chip,
-  Field,
+  Frame,
+  measureCard,
+  Skeleton,
+  Pop,
+  useMotion,
   Mascot,
   Row,
   Sheet,
@@ -32,7 +30,7 @@ import {
   duration,
   springs,
 } from "@crisper/ui";
-import { api, profile, Profile, Recipe, report, Shopping, today } from "./api";
+import { api, profile, Profile, Recipe, report, today } from "./api";
 import { sync } from "./pantryStore";
 export const toggle = (values: string[], item: string) =>
   values.includes(item) ? values.filter((v) => v !== item) : [...values, item];
@@ -56,23 +54,31 @@ export function Filters({ user }: { user: Profile }) {
   );
 }
 function useRecipeActions() {
+  const { notify } = useMotion();
   const client = useQueryClient();
   const refresh = () => client.invalidateQueries({ queryKey: ["recipes"] });
   return {
     refresh,
     save: async (r: Recipe) => {
       await api("/recipes/" + r.id + "/save", r.saved ? "DELETE" : "POST");
+      notify(
+        r.saved ? "Removed from saved" : "Recipe saved",
+        r.saved ? "info" : "saved",
+      );
       await refresh();
     },
   };
 }
 export function Detail({
   recipe: r,
+  origin,
   close,
 }: {
   recipe: Recipe;
+  origin?: Frame;
   close: () => void;
 }) {
+  const { notify, pulse } = useMotion();
   const { refresh, save } = useRecipeActions();
   const [cooking, setCooking] = useState(false),
     [used, setUsed] = useState(r.have.map((i) => i.id)),
@@ -90,7 +96,12 @@ export function Detail({
     }
   }
   return (
-    <Sheet title={cooking ? "What did you use?" : r.title} close={close}>
+    <Sheet
+      title={cooking ? "What did you use?" : r.title}
+      close={close}
+      origin={origin}
+      hero={cooking ? undefined : <Dish title={r.title} height={214} />}
+    >
       {cooking ? (
         <>
           <T muted>Choose the pantry entries to mark as used.</T>
@@ -109,6 +120,8 @@ export function Detail({
                 await api("/recipes/" + r.id + "/cooked", "POST", {
                   ids: used,
                 });
+                pulse("medium");
+                notify("Pantry updated");
                 await sync();
                 await refresh();
               })
@@ -119,9 +132,6 @@ export function Detail({
         </>
       ) : (
         <>
-          <View style={{ overflow: "hidden", borderRadius: 20 }}>
-            <Dish title={r.title} />
-          </View>
           <T muted>
             {r.timeMinutes} min · Serves {r.servings} ·{" "}
             {Math.round(r.coverage * 100)}% match
@@ -141,7 +151,7 @@ export function Detail({
                     recipeId: r.id,
                   });
                   await client.invalidateQueries({ queryKey: ["shopping"] });
-                  Alert.alert("Added to shopping list");
+                  notify("Added to shopping list");
                 })
               }
             >
@@ -157,7 +167,15 @@ export function Detail({
               {i + 1}. {step}
             </T>
           ))}
-          <Button variant="accent" onPress={() => setCooking(true)}>
+          <Button
+            variant="accent"
+            onPress={() => {
+              if (!r.have.length) {
+                notify("Enjoy your meal");
+                close();
+              } else setCooking(true);
+            }}
+          >
             I cooked this
           </Button>
           <Button
@@ -176,16 +194,42 @@ function Swipe({
   r,
   open,
   next,
+  upcoming,
 }: {
   r: Recipe;
-  open: () => void;
+  open: (origin?: Frame) => void;
+  upcoming?: Recipe;
   next: () => void;
 }) {
   const c = useColors(),
     { width } = useWindowDimensions(),
-    reduce = useReducedMotion(),
+    { reduced: reduce, pulse } = useMotion(),
+    image = useRef<View>(null),
+    [busy, setBusy] = useState(false),
     x = useSharedValue(0);
   const { save } = useRecipeActions();
+  const reveal = () => {
+    if (!busy) measureCard(image, open);
+  };
+  const deck = useAnimatedStyle(() => ({
+    opacity: Math.min(1, Math.abs(x.value) / (width * 0.25)),
+    transform: [
+      { scale: 0.95 + 0.05 * Math.min(1, Math.abs(x.value) / width) },
+    ],
+  }));
+  const fade = useSharedValue(1);
+  const opacity = useAnimatedStyle(() => ({ opacity: fade.value }));
+  async function toggleSave() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await save(r);
+    } catch (e) {
+      report(e);
+    } finally {
+      setBusy(false);
+    }
+  }
   const style = useAnimatedStyle(() => ({
     transform: [
       { translateX: x.value },
@@ -199,16 +243,20 @@ function Swipe({
     opacity: Math.min(1, Math.max(0, -x.value / 80)),
   }));
   async function finish(right: boolean) {
+    setBusy(true);
     try {
+      if (!right) pulse("light");
       if (right && !r.saved) await save(r);
       next();
     } catch (e) {
+      setBusy(false);
+      fade.value = 1;
       x.value = withSpring(0, springs.snappy);
       report(e);
     }
   }
   const pan = Gesture.Pan()
-    .enabled(!reduce)
+    .enabled(!reduce && !busy)
     .activeOffsetX([-14, 14])
     .failOffsetY([-12, 12])
     .onUpdate((e) => (x.value = e.translationX))
@@ -232,94 +280,166 @@ function Swipe({
     });
   return (
     <>
-      <GestureDetector gesture={pan}>
-        <Animated.View style={style}>
-          <Tap onPress={open}>
-            <Card style={{ padding: 0, overflow: "hidden", gap: 0 }}>
-              <Dish title={r.title} />
-              <Animated.View
-                style={[
-                  {
-                    position: "absolute",
-                    right: 16,
-                    top: 16,
-                    padding: 12,
-                    borderRadius: 16,
-                    backgroundColor: c.primary,
-                  },
-                  yes,
-                ]}
-              >
-                <T style={{ color: c.onPrimary }}>Save</T>
-              </Animated.View>
-              <Animated.View
-                style={[
-                  {
-                    position: "absolute",
-                    left: 16,
-                    top: 16,
-                    padding: 12,
-                    borderRadius: 16,
-                    backgroundColor: c.surface,
-                  },
-                  no,
-                ]}
-              >
-                <T>Skip</T>
-              </Animated.View>
-              <View style={{ padding: 16, gap: 8 }}>
-                <Row>
-                  <View style={{ flex: 1 }}>
-                    <T kind="heading">{r.title}</T>
-                  </View>
-                  <View
-                    style={{
-                      paddingHorizontal: 12,
-                      paddingVertical: 6,
-                      borderRadius: 24,
-                      backgroundColor: c.accent,
-                    }}
-                  >
-                    <T kind="label" style={{ color: c.onAccent }}>
-                      {Math.round(r.coverage * 100)}%
+      <View>
+        {upcoming && !reduce && (
+          <Animated.View
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[
+              {
+                position: "absolute",
+                inset: 0,
+                borderRadius: 20,
+                overflow: "hidden",
+                backgroundColor: c.surface,
+              },
+              deck,
+            ]}
+          >
+            <Dish title={upcoming.title} />
+            <View style={{ padding: 16, gap: 8 }}>
+              <T kind="heading">{upcoming.title}</T>
+              <T muted>{upcoming.timeMinutes} min</T>
+            </View>
+          </Animated.View>
+        )}
+        <GestureDetector gesture={pan}>
+          <Animated.View
+            entering={FadeIn.duration(duration.fast)}
+            style={[style, opacity]}
+          >
+            <Tap
+              disabled={busy}
+              label={
+                "Open " +
+                r.title +
+                ", " +
+                Math.round(r.coverage * 100) +
+                " percent match, " +
+                r.timeMinutes +
+                " minutes"
+              }
+              onPress={reveal}
+            >
+              <Card style={{ padding: 0, overflow: "hidden", gap: 0 }}>
+                <View ref={image} collapsable={false}>
+                  <Dish title={r.title} />
+                </View>
+                <Animated.View
+                  style={[
+                    {
+                      position: "absolute",
+                      right: 16,
+                      top: 16,
+                      padding: 12,
+                      borderRadius: 16,
+                      backgroundColor: c.primary,
+                    },
+                    yes,
+                  ]}
+                >
+                  <T style={{ color: c.onPrimary }}>Save</T>
+                </Animated.View>
+                <Animated.View
+                  style={[
+                    {
+                      position: "absolute",
+                      left: 16,
+                      top: 16,
+                      padding: 12,
+                      borderRadius: 16,
+                      backgroundColor: c.surface,
+                    },
+                    no,
+                  ]}
+                >
+                  <T>Skip</T>
+                </Animated.View>
+                <View style={{ padding: 16, gap: 8 }}>
+                  <Row>
+                    <View style={{ flex: 1 }}>
+                      <T kind="heading">{r.title}</T>
+                    </View>
+                    <View
+                      style={{
+                        paddingHorizontal: 12,
+                        paddingVertical: 6,
+                        borderRadius: 24,
+                        backgroundColor: c.accent,
+                      }}
+                    >
+                      <T kind="label" style={{ color: c.onAccent }}>
+                        {Math.round(r.coverage * 100)}%
+                      </T>
+                    </View>
+                  </Row>
+                  <Row>
+                    <Clock size={16} color={c.textSecondary} />
+                    <T muted kind="label">
+                      {r.timeMinutes} min ·{" "}
+                      {r.need.length
+                        ? r.need.length + " missing"
+                        : "All ingredients on hand"}
                     </T>
-                  </View>
-                </Row>
-                <Row>
-                  <Clock size={16} color={c.textSecondary} />
-                  <T muted kind="label">
-                    {r.timeMinutes} min · {r.need.length} missing
-                  </T>
-                </Row>
-                {!!r.expiring.length && <T>Use up {r.expiring.join(", ")}</T>}
-              </View>
-            </Card>
-          </Tap>
-        </Animated.View>
-      </GestureDetector>
+                  </Row>
+                  {!!r.expiring.length && (
+                    <T>
+                      Use up{" "}
+                      {r.expiring.map((n) => n.toLowerCase()).join(" and ")}
+                    </T>
+                  )}
+                </View>
+              </Card>
+            </Tap>
+          </Animated.View>
+        </GestureDetector>
+      </View>
       <Row style={{ justifyContent: "space-between" }}>
         <Button
           variant="ghost"
           icon={<SkipForward color={c.textSecondary} size={18} />}
-          onPress={next}
+          onPress={() => {
+            if (busy) return;
+            setBusy(true);
+            if (reduce)
+              fade.value = withTiming(
+                0,
+                { duration: duration.fast },
+                (done) => {
+                  if (done) runOnJS(next)();
+                },
+              );
+            else
+              x.value = withTiming(
+                -width,
+                { duration: duration.base },
+                (done) => {
+                  if (done) runOnJS(next)();
+                },
+              );
+          }}
         >
           Skip
         </Button>
         <Button
           variant="secondary"
-          onPress={() => save(r).catch(report)}
+          onPress={toggleSave}
+          busy={busy}
           icon={
-            <Bookmark
-              color={c.text}
-              size={18}
-              fill={r.saved ? c.text : "none"}
-            />
+            <Pop trigger={r.saved}>
+              <Bookmark
+                color={c.text}
+                size={18}
+                fill={r.saved ? c.text : "none"}
+              />
+            </Pop>
           }
         >
           {r.saved ? "Unsave" : "Save"}
         </Button>
       </Row>
-      <Button onPress={open}>View recipe</Button>
+      <Button onPress={reveal}>View recipe</Button>
     </>
   );
 }
@@ -334,7 +454,7 @@ export function Recipes({
 }) {
   const [all, setAll] = useState(false),
     [index, setIndex] = useState(0),
-    [detail, setDetail] = useState(false);
+    [detail, setDetail] = useState<{ recipe: Recipe; origin?: Frame }>();
   const query = useQuery({
     queryKey: ["recipes", user.id, user.preferences, all, urgent, today()],
     queryFn: () =>
@@ -366,12 +486,12 @@ export function Recipes({
         />
       </Row>
       {query.isLoading ? (
-        <T>Finding recipes…</T>
+        <Skeleton hero rows={2} />
       ) : query.isError ? (
         <Button onPress={() => void query.refetch()}>Retry recipes</Button>
       ) : !r ? (
         <Card>
-          <Mascot />
+          <Mascot mood="thinking" />
           <T kind="heading">No matching recipes</T>
           <T muted>Try more recipes or adjust the filters below.</T>
           <Button
@@ -388,12 +508,15 @@ export function Recipes({
           <Swipe
             key={r.id + index}
             r={r}
-            open={() => setDetail(true)}
+            upcoming={
+              list.length > 1 ? list[(index + 1) % list.length] : undefined
+            }
+            open={(origin) => setDetail({ recipe: r, origin })}
             next={() => setIndex((i) => i + 1)}
           />
-          {detail && <Detail recipe={r} close={() => setDetail(false)} />}
         </>
       )}
+      {detail && <Detail {...detail} close={() => setDetail(undefined)} />}
       <T kind="heading">Dietary preferences</T>
       <Filters user={user} />
     </>
