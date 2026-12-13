@@ -6,6 +6,7 @@ import {
   View,
   Pressable,
   StyleSheet,
+  useWindowDimensions,
   ActivityIndicator,
   ViewStyle,
   TextStyle,
@@ -315,7 +316,6 @@ export function Ring({ days, life }: { days: number; life: number }) {
           r={radius}
           fill="none"
           strokeWidth={7}
-
           strokeLinecap="round"
           strokeDasharray={[len, len]}
           rotation="-90"
@@ -349,28 +349,39 @@ export function Navigation({
     inset = useSafeAreaInsets(),
     { reduced: reduce, saved, arrived } = useMotion();
   const [width, setWidth] = useState(0);
+  const { fontScale } = useWindowDimensions();
   const x = useSharedValue(0),
-    y = useSharedValue(0);
-  const w = Math.min(108, Math.max(48, width - 20 - 58 - 3 * 48)),
-    slot = (width - 20 - 58 - w) / 3;
+    y = useSharedValue(0),
+    pillWidth = useSharedValue(0);
   const index = pages.indexOf(active);
+  // Reserve each tap target before deciding whether the active label fits.
+  const available = Math.max(4 * 48, width - 2 * 11 - 58);
+  const labelWidth = Math.ceil([42, 48, 0, 38, 41][index] * fontScale);
+  const showLabel = available - 3 * 48 >= 40 + labelWidth;
+  const w = showLabel
+    ? Math.min(available - 3 * 48, 60 + labelWidth)
+    : available / 4;
+  const slot = (available - w) / 3;
   useEffect(() => {
+    if (!width) return;
     const target = index * slot + (index > 2 ? 58 - slot : 0);
-    x.value = reduce ? target : withSpring(target, springs.gentle);
-  }, [index, slot, reduce]);
+    const instant = reduce || !pillWidth.value;
+    x.value = instant ? target : withSpring(target, springs.gentle);
+    pillWidth.value = instant ? w : withSpring(w, springs.gentle);
+  }, [index, slot, reduce, w, width]);
   useEffect(() => {
     y.value = reduce
       ? withTiming(hidden ? 1 : 0, { duration: duration.fast })
       : withSpring(hidden ? 1 : 0, springs.gentle);
   }, [hidden, reduce]);
   const pill = useAnimatedStyle(() => ({
+    width: pillWidth.value,
     transform: [{ translateX: x.value }],
   }));
-  const bar = useAnimatedStyle(() =>
-    reduce
-      ? { opacity: 1 - y.value }
-      : { transform: [{ translateY: y.value * (120 + inset.bottom) }] },
-  );
+  const bar = useAnimatedStyle(() => ({
+    opacity: reduce ? 1 - y.value : 1,
+    transform: [{ translateY: reduce ? 0 : y.value * (120 + inset.bottom) }],
+  }));
   return (
     <>
       <Animated.View
@@ -401,7 +412,7 @@ export function Navigation({
         ]}
       >
         <Animated.View
-          style={[s.pill, { width: w, backgroundColor: c.tab.pillBg }, pill]}
+          style={[s.pill, { backgroundColor: c.tab.pillBg }, pill]}
         />
         {pages.map((name, i) => {
           const Icon = [Refrigerator, ChefHat, Camera, Bookmark, UserRound][i],
@@ -451,7 +462,7 @@ export function Navigation({
                 >
                   <Icon size={22} strokeWidth={2.1} color={color} />
                 </Pop>
-                {selected && w >= 80 && (
+                {selected && showLabel && (
                   <Animated.View
                     entering={FadeIn.duration(
                       reduce ? duration.fast : duration.base,
@@ -468,6 +479,7 @@ export function Navigation({
                   <Pop trigger={count}>
                     <View style={s.badge}>
                       <Text
+                        maxFontSizeMultiplier={1.15}
                         style={{
                           color: "#fff",
                           fontSize: 12,
