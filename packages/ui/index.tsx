@@ -1,14 +1,10 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Text,
   TextInput,
   TextInputProps,
   View,
   Pressable,
-  Modal,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
   StyleSheet,
   ActivityIndicator,
   ViewStyle,
@@ -28,11 +24,8 @@ import Animated, {
   withTiming,
   withSpring,
   withRepeat,
-  withSequence,
   cancelAnimation,
-  useReducedMotion,
   FadeIn,
-  SlideInDown,
 } from "react-native-reanimated";
 import {
   Camera,
@@ -40,7 +33,6 @@ import {
   ChefHat,
   Bookmark,
   UserRound,
-  X,
   Leaf,
   Carrot,
   Wheat,
@@ -48,7 +40,7 @@ import {
   Egg,
   Plus,
 } from "lucide-react-native";
-import { Theme, useColors, useMotion, Pop } from "./motion";
+import { useColors, useMotion, Pop } from "./motion";
 export * from "./motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -337,73 +329,7 @@ export function Ring({ days, life }: { days: number; life: number }) {
     </Animated.View>
   );
 }
-export function Sheet({
-  title,
-  children,
-  close,
-}: Children & { title: string; close: () => void }) {
-  const c = useColors(),
-    inset = useSafeAreaInsets(),
-    reduce = useReducedMotion();
-  return (
-    <Modal visible transparent onRequestClose={close} animationType="fade">
-      <KeyboardAvoidingView
-        style={{
-          flex: 1,
-          justifyContent: "flex-end",
-          backgroundColor: "#08150c70",
-          paddingTop: inset.top + 16,
-        }}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-      >
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          accessibilityLabel="Close"
-          onPress={close}
-        />
-        <Animated.View
-          entering={
-            reduce
-              ? FadeIn.duration(duration.fast)
-              : SlideInDown.springify().damping(20)
-          }
-          style={{
-            backgroundColor: c.bg,
-            borderTopLeftRadius: 28,
-            borderTopRightRadius: 28,
-            maxHeight: "94%",
-            paddingBottom: inset.bottom + 12,
-          }}
-        >
-          <View
-            style={{
-              backgroundColor: c.border,
-              width: 36,
-              height: 4,
-              borderRadius: 4,
-              marginTop: 12,
-              alignSelf: "center",
-            }}
-          />
-          <Row style={{ paddingLeft: 20, paddingRight: 8 }}>
-            <View style={{ flex: 1 }}>
-              <T kind="title">{title}</T>
-            </View>
-            <Tap onPress={close} label="Close" style={{ alignItems: "center" }}>
-              <X color={c.text} />
-            </Tap>
-          </Row>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ gap: 12, padding: 16 }}
-          >
-            {children}
-          </ScrollView>
-        </Animated.View>
-      </KeyboardAvoidingView>
-    </Modal>
-  );
-}
+export * from "./Sheet";
 export { Mascot } from "./Mascot";
 export { Dish } from "./Dish";
 export const pages = ["Pantry", "Recipes", "Scan", "Saved", "Profile"] as const;
