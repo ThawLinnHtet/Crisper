@@ -260,6 +260,9 @@ function Swipe({
     .activeOffsetX([-14, 14])
     .failOffsetY([-12, 12])
     .onUpdate((e) => (x.value = e.translationX))
+    .onFinalize((_, completed) => {
+      if (!completed) x.value = withSpring(0, springs.snappy);
+    })
     .onEnd((e) => {
       if (
         Math.abs(e.translationX) > width * 0.35 ||
@@ -376,7 +379,7 @@ function Swipe({
                   </Row>
                   <Row>
                     <Clock size={16} color={c.textSecondary} />
-                    <T muted kind="label">
+                    <T muted kind="label" style={{ flexShrink: 1 }}>
                       {r.timeMinutes} min ·{" "}
                       {r.need.length
                         ? r.need.length + " missing"

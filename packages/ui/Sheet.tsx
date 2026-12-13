@@ -98,6 +98,7 @@ export function Sheet({
     if (!origin || !target) return { opacity: 0 };
     const f = 1 - progress.value;
     return {
+      opacity: 1,
       transform: [
         {
           translateX:
@@ -113,6 +114,7 @@ export function Sheet({
     };
   });
   useEffect(() => {
+    if (closing.current) return;
     visible.value = withTiming(1, {
       duration: reduced ? duration.fast : duration.base,
       easing: Easing.out(Easing.cubic),
@@ -273,6 +275,7 @@ export function Sheet({
               </View>
             </GestureDetector>
             <ScrollView
+              key={title}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
               onScrollBeginDrag={finish}
