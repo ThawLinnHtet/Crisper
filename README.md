@@ -71,6 +71,8 @@ Keep keys in the API environment. Never put service credentials in Expo public v
 
 ## Deploy the API on Render
 
+The demo API runs on Render’s free plan. Check [service health](https://crisper-api.onrender.com/v1/health) or browse the [OpenAPI docs](https://crisper-api.onrender.com/docs). The first request after inactivity may take about a minute.
+
 Use [render.yaml](render.yaml) with a free workspace without a payment method. The service uses the existing migrated Neon database. For a new database, run the migration and recipe seed steps above first. Supply the five values marked `sync: false` in Render from the API environment. Keep provider keys out of the mobile app. Deploy manually after CI passes.
 
 Check `/v1/health`, `/v1/auth/mode` and `/docs` on the service URL. Add the exact HTTPS origin to Neon Auth’s trusted domains. Set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` to the service URL ending in `/v1` and restart Metro. Use a native Crisper build for managed sign-in.
@@ -79,4 +81,4 @@ Check `/v1/health`, `/v1/auth/mode` and `/docs` on the service URL. Add the exac
 
 Run `npm run build`, `npm run typecheck`, `npm test`, and `npm run bundle -w @crisper/mobile`. Integration tests require the migrated, seeded local database and local/demo settings. CI creates an isolated PostgreSQL service. The managed Auth test signs fixtures with a temporary local issuer.
 
-This is a development build. A live API check used a disposable Neon account to verify sign-up, sign-in, token exchange, refresh and account deletion. Groq identified tomatoes in a synthetic image, and confirming the scan saved the result to the pantry. The native browser return to Crisper, recognition accuracy on real fridge photos, optional R2 storage, device notifications and physical-device performance still need verification. Android export produces a JavaScript bundle. A signed APK, deployed API and demo video are pending.
+This is a development build. A live API check used a disposable Neon account to verify sign-up, sign-in, token exchange, refresh and account deletion. Groq identified tomatoes in a synthetic image, and confirming the scan saved the result to the pantry. The native browser return to Crisper, recognition accuracy on real fridge photos, optional R2 storage, device notifications and physical-device performance still need verification. Android export produces a JavaScript bundle. A signed APK and demo video are pending.
