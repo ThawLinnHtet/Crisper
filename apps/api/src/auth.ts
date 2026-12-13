@@ -50,6 +50,7 @@ function assertLocal() {
     throw new UnauthorizedException();
 }
 export async function authenticate(token: string) {
+  if (!token) throw new UnauthorizedException();
   const session = await db.session.findUnique({
     where: { access: digest(token) },
     include: { user: true },

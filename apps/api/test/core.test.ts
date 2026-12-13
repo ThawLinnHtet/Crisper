@@ -7,6 +7,22 @@ import { createApp } from "../src/app";
 import { digest, Handoffs, db } from "../src/auth";
 import { after, dateAt, normalize, shelf } from "../src/domain";
 import { recipes } from "../src/seed";
+import { parseDetections } from "../src/scans";
+
+test("Groq object and array responses use the same detection validation", () => {
+  const item = { name: "Tomato", confidence: 0.95, quantity: 3 };
+  for (const wrap of [
+    (items: unknown[]) => items,
+    (items: unknown[]) => ({ items }),
+  ]) {
+    const parse = (items: unknown[]) =>
+      parseDetections(JSON.stringify(wrap(items)));
+    assert.deepEqual(parse([item]), [item]);
+    assert.throws(() => parse([{ ...item, confidence: 2 }]));
+    assert.throws(() => parse(Array(25).fill(item)));
+  }
+  assert.throws(() => parseDetections("{}"));
+});
 test("canonical names, defaults, timezones and original seed coverage", () => {
   assert.equal(normalize(" Tomatoes "), "tomato");
   assert.equal(normalize("Scallions"), "spring onion");

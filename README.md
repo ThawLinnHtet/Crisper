@@ -69,8 +69,14 @@ Keep keys in the API environment. Never put service credentials in Expo public v
 | [Cloudflare R2](https://developers.cloudflare.com/r2/pricing/) | Optional. Leave disabled to avoid metered storage. If enabled, set the four R2 variables, use a private bucket, configure a one-day expiry policy, and enable the cleanup job. |
 | Expiry reminders | Configure EAS project ID and Android push credentials in a development build. Set the repository variable `CRISPER_API_URL` to the HTTPS API base ending in `/v1` and repository secret `JOB_SECRET` to match the API. The scheduled workflow skips unconfigured deployments. Test push delivery and opening filtered recipes on a real device. |
 
+## Deploy the API on Render
+
+Use [render.yaml](render.yaml) with a free workspace without a payment method. The service uses the existing migrated Neon database. For a new database, run the migration and recipe seed steps above first. Supply the five values marked `sync: false` in Render from the API environment. Keep provider keys out of the mobile app. Deploy manually after CI passes.
+
+Check `/v1/health`, `/v1/auth/mode` and `/docs` on the service URL. Add the exact HTTPS origin to Neon Auth’s trusted domains. Set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` to the service URL ending in `/v1` and restart Metro. Use a native Crisper build for managed sign-in.
+
 ## Verification and release status
 
 Run `npm run build`, `npm run typecheck`, `npm test`, and `npm run bundle -w @crisper/mobile`. Integration tests require the migrated, seeded local database and local/demo settings. CI creates an isolated PostgreSQL service. The managed Auth test signs fixtures with a temporary local issuer.
 
-This is a development build. Live Neon Auth, Groq photo recognition, optional R2 storage, device notifications and physical-device performance still need verification. Android export produces a JavaScript bundle. A signed APK, deployed API and demo video are pending.
+This is a development build. A live API check used a disposable Neon account to verify sign-up, sign-in, token exchange, refresh and account deletion. Groq identified tomatoes in a synthetic image, and confirming the scan saved the result to the pantry. The native browser return to Crisper, recognition accuracy on real fridge photos, optional R2 storage, device notifications and physical-device performance still need verification. Android export produces a JavaScript bundle. A signed APK, deployed API and demo video are pending.

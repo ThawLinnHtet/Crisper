@@ -67,6 +67,9 @@ export async function createApp() {
     logger: ["error", "warn"],
   });
   app.setGlobalPrefix("v1");
+  if (process.env.RENDER === "true") {
+    app.getHttpAdapter().getInstance().set("trust proxy", 1);
+  }
   app.use(helmet({ contentSecurityPolicy: false }));
   app.use("/v1/scans/image", raw({ type: "image/jpeg", limit: "5mb" }));
   app.use("/v1", rateLimit({ windowMs: 60000, limit: 240 }));

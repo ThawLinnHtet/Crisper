@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: crisper-api
+    runtime: node
+    region: singapore
+    plan: free
+    branch: main
+    autoDeployTrigger: off
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start -w @crisper/api
+    healthCheckPath: /v1/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24.21.0"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: "0.0.0.0"
+      - key: AUTH_MODE
+        value: neon
+      - key: VISION_PROVIDER
+        value: groq
+      - key: GROQ_MODEL
+        value: qwen/qwen3.8-27b
+      - key: DATABASE_URL
+        sync: false
+      - key: NEON_AUTH_BASE_URL
+        sync: false
+      - key: NEON_AUTH_JWKS_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: JOB_SECRET
+        sync: false
