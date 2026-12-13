@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Alert, Platform, Switch, View } from "react-native";
-import * as Notifications from "expo-notifications";
+import { notifications } from "./notifications";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import Storage from "@react-native-async-storage/async-storage";
@@ -31,6 +31,8 @@ import { Filters } from "./Recipes";
 import { pantry } from "./pantryStore";
 async function reminder(hour: number | null) {
   if (hour !== null) {
+    if (!notifications)
+      throw Error("Open a Crisper build to enable reminders.");
     if (!Device.isDevice) throw Error("Enable reminders on a physical device.");
     const projectId =
       Constants.easConfig?.projectId ||
@@ -40,14 +42,14 @@ async function reminder(hour: number | null) {
         "This build needs an EAS project ID to enable push reminders.",
       );
     if (Platform.OS === "android")
-      await Notifications.setNotificationChannelAsync("default", {
+      await notifications.setNotificationChannelAsync("default", {
         name: "Expiry reminders",
-        importance: Notifications.AndroidImportance.DEFAULT,
+        importance: notifications.AndroidImportance.DEFAULT,
       });
-    const permission = await Notifications.requestPermissionsAsync();
+    const permission = await notifications.requestPermissionsAsync();
     if (!permission.granted)
       throw Error("Allow notifications in Settings to receive reminders.");
-    const token = (await Notifications.getExpoPushTokenAsync({ projectId }))
+    const token = (await notifications.getExpoPushTokenAsync({ projectId }))
       .data;
     await api("/devices", "POST", { token });
     await Storage.setItem("push", token);
@@ -123,24 +125,32 @@ export function Profile({
               ":00 · " +
               timezone()}
         </T>
-        <Field
-          label="Local hour (0–23)"
-          value={hour}
-          keyboardType="number-pad"
-          onChangeText={setHour}
-          maxLength={2}
-        />
-        <Button
-          onPress={() =>
-            /^([01]?\d|2[0-3])$/.test(hour)
-              ? reminder(Number(hour))
-                  .then(() => notify("Reminders enabled"))
-                  .catch(report)
-              : Alert.alert("Enter an hour from 0 to 23")
-          }
-        >
-          Enable reminders
-        </Button>
+        {notifications ? (
+          <>
+            <Field
+              label="Local hour (0–23)"
+              value={hour}
+              keyboardType="number-pad"
+              onChangeText={setHour}
+              maxLength={2}
+            />
+            <Button
+              onPress={() =>
+                /^([01]?\d|2[0-3])$/.test(hour)
+                  ? reminder(Number(hour))
+                      .then(() => notify("Reminders enabled"))
+                      .catch(report)
+                  : Alert.alert("Enter an hour from 0 to 23")
+              }
+            >
+              Enable reminders
+            </Button>
+          </>
+        ) : (
+          <T muted>
+            Open a Crisper build on your phone to enable push reminders.
+          </T>
+        )}
         {user.notifyHour !== null && (
           <Button
             variant="ghost"

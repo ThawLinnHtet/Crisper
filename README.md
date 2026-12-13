@@ -14,16 +14,29 @@ Recipe illustrations and the tomato mascot use local SVG shapes. Reanimated driv
 
 ## Run locally
 
-Use Node.js 22.19 or later, npm, and a fresh PostgreSQL database. Run the commands from the repository root.
+Use Node.js 22.19+ on the 22.x line or Node.js 24.3+ on the 24.x line, npm, and a fresh PostgreSQL database. Crisper uses Expo SDK 58 and React Native 0.88. Run the commands from the repository root.
 
 1. Run `npm ci`.
 2. Copy `apps/api/.env.example` to `apps/api/.env`. Set `DATABASE_URL` to your local database and set a random `JOB_SECRET`. Keep `AUTH_MODE=local` and `VISION_PROVIDER=demo` for a zero-cost demo.
 3. Run `npm run db` to generate Prisma Client and apply migrations, then `npm run seed` to load 60 recipes.
 4. Run `npm run api`. Check [health](http://127.0.0.1:3000/v1/health) and [API docs](http://127.0.0.1:3000/docs).
-5. In another terminal, run `npm run mobile` and launch an Android development build. The Android emulator defaults to `http://10.0.2.2:3000/v1`. For a physical phone, point `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` at a reachable HTTPS address ending in `/v1`. The API binds to loopback unless `HOST` is set.
+5. In another terminal, run `npm run mobile` and launch a development build, or follow the Expo Go steps below. The Android emulator defaults to `http://10.0.2.2:3000/v1`. For a physical phone, point `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` at a reachable HTTPS address ending in `/v1`. The API binds to loopback unless `HOST` is set.
 6. Create an account and add eggs, spinach and tomatoes. Open Recipes to try the spinach omelette. A demo scan returns fixed sample detections. Only selected items enter the pantry after confirmation.
 
 Use non-sensitive images during development. Expiry dates are estimates. Check the packaging and edit them as needed. Dietary filters use recipe tags and do not guarantee allergy safety.
+
+### Expo Go on a phone
+
+Use [Expo Go for SDK 58](https://expo.dev/go) and connect both devices to the same Wi-Fi. Start Metro with `npm run mobile -- --go --lan --port 8082 --clear` and scan the new QR code. Keep that terminal open. Use local sign-in for Expo Go. Managed sign-in uses the Crisper app scheme and push reminders require a native build.
+
+If a VPN or virtual adapter changes the address on Windows, run the following in PowerShell. Adjust the adapter name if necessary.
+
+```powershell
+$env:REACT_NATIVE_PACKAGER_HOSTNAME = (Get-NetIPAddress -InterfaceAlias 'Wi-Fi' -AddressFamily IPv4 | Select-Object -First 1).IPAddress
+npm run mobile -- --go --lan --port 8082
+```
+
+If the phone cannot reach Metro on Wi-Fi, open a new terminal, sign in with `npx expo login` and run `npm run mobile -- --go --tunnel`. The [Expo tunnel](https://docs.expo.dev/troubleshooting/development-server-connection/) serves the app bundle. The phone still needs a separate connection to the Crisper API.
 
 ## Architecture
 

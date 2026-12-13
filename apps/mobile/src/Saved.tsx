@@ -27,7 +27,7 @@ function SavedRecipe({
   recipe: Recipe;
   open: (origin?: Frame) => void;
 }) {
-  const ref = useRef<View>(null),
+  const ref = useRef<React.ComponentRef<typeof View>>(null),
     c = useColors();
   return (
     <Tap label={"Open " + recipe.title} onPress={() => measureCard(ref, open)}>

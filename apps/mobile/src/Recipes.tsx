@@ -204,7 +204,7 @@ function Swipe({
   const c = useColors(),
     { width } = useWindowDimensions(),
     { reduced: reduce, pulse } = useMotion(),
-    image = useRef<View>(null),
+    image = useRef<React.ComponentRef<typeof View>>(null),
     [busy, setBusy] = useState(false),
     x = useSharedValue(0);
   const { save } = useRecipeActions();

@@ -30,7 +30,7 @@ import { useColors, useMotion } from "./motion";
 import { duration, radius, springs, surfaces, typography } from "./tokens";
 export type Frame = { x: number; y: number; width: number; height: number };
 export function measureCard(
-  ref: React.RefObject<View | null>,
+  ref: React.RefObject<React.ComponentRef<typeof View> | null>,
   open: (origin?: Frame) => void,
 ) {
   if (!ref.current) return open();
@@ -65,7 +65,7 @@ export function Sheet({
     visible = useSharedValue(0);
   const closing = useRef(false);
   const shared = !!(origin && hero && !reduced);
-  const header = useRef<View>(null);
+  const header = useRef<React.ComponentRef<typeof View>>(null);
   const [target, setTarget] = useState<Frame>();
   const [moving, setMoving] = useState(shared);
   const progress = useSharedValue(0);

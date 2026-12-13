@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from "react";
 import {
   ScrollView,
   AppState,
-  Platform,
   useColorScheme,
   RefreshControl,
   View,
@@ -12,7 +11,8 @@ import { StatusBar } from "expo-status-bar";
 import { useQueryClient } from "@tanstack/react-query";
 import NetInfo from "@react-native-community/netinfo";
 import Storage from "@react-native-async-storage/async-storage";
-import * as Notifications from "expo-notifications";
+import type { NotificationResponse } from "expo-notifications";
+import { notifications } from "../src/notifications";
 import {
   MotionProvider,
   MotionPause,
@@ -61,7 +61,7 @@ export default function Home() {
     [hidden, hide] = useState(false),
     [, tick] = useState(today());
   const client = useQueryClient(),
-    scroll = useRef<ScrollView>(null),
+    scroll = useRef<React.ComponentRef<typeof ScrollView>>(null),
     last = useRef(0);
   useEffect(() => {
     void restore();
@@ -96,26 +96,21 @@ export default function Home() {
         void client.invalidateQueries();
       }
     });
-    function tapped(r: Notifications.NotificationResponse | null) {
+    function tapped(r: NotificationResponse | null) {
       if (r?.notification.request.content.data?.expiringOnly) {
         change("Recipes");
         setUrgent(true);
         hide(false);
-        void Notifications.clearLastNotificationResponseAsync();
+        notifications?.clearLastNotificationResponse();
       }
     }
-    if (Platform.OS === "web")
-      return () => {
-        network();
-        foreground.remove();
-      };
-    Notifications.getLastNotificationResponseAsync().then(tapped);
+    if (notifications) tapped(notifications.getLastNotificationResponse());
     const active =
-      Notifications.addNotificationResponseReceivedListener(tapped);
+      notifications?.addNotificationResponseReceivedListener(tapped);
     return () => {
       network();
       foreground.remove();
-      active.remove();
+      active?.remove();
     };
   }, [user?.id]);
   useEffect(() => {

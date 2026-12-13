@@ -7,7 +7,7 @@
   ],
   "scripts": {
     "api": "npm run dev -w @crisper/api",
-    "mobile": "npm run start -w @crisper/mobile",
+    "mobile": "npm run start -w @crisper/mobile --",
     "db": "npm run db -w @crisper/api",
     "seed": "npm run seed -w @crisper/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
@@ -17,8 +17,8 @@
   "devDependencies": {
     "@types/node": "^22.18.0",
     "prettier": "^3.6.2",
-    "react": "19.1.0",
-    "react-native": "0.81.5",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
     "typescript": "~5.9.2"
   }
 }
