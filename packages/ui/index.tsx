@@ -16,8 +16,6 @@ import {
 } from "react-native";
 import Svg, {
   Circle,
-  Path,
-  Ellipse,
   Defs,
   LinearGradient,
   Stop,
@@ -48,7 +46,6 @@ import {
   Wheat,
   Apple,
   Egg,
-  Soup,
   Plus,
 } from "lucide-react-native";
 import { Theme, useColors, useMotion, Pop } from "./motion";
@@ -407,75 +404,8 @@ export function Sheet({
     </Modal>
   );
 }
-export function Mascot() {
-  const reduced = useReducedMotion(),
-    y = useSharedValue(0);
-  useEffect(() => {
-    y.value = reduced
-      ? 0
-      : withRepeat(withTiming(-5, { duration: 1200 }), -1, true);
-    return () => cancelAnimation(y);
-  }, [reduced]);
-  const style = useAnimatedStyle(() => ({
-    transform: [{ translateY: y.value }],
-  }));
-  return (
-    <Animated.View style={[{ alignSelf: "center" }, style]}>
-      <Svg width={148} height={136} viewBox="0 0 148 136">
-        <Ellipse
-          cx={74}
-          cy={125}
-          rx={40}
-          ry={5}
-          fill="#2FA463"
-          opacity={0.14}
-        />
-        <Path
-          d="M73 30C18 10 2 89 48 111Q74 124 100 111C146 90 132 11 73 30"
-          fill="#FF6B4A"
-        />
-        <Path
-          d="M74 29Q49 10 37 30L62 31L47 46Q70 44 74 34Q96 44 105 39L88 29L109 23Q87 15 76 25L83 9L76 7Z"
-          fill="#1E7A47"
-        />
-        <Path
-          d="M36 52Q30 60 31 70"
-          stroke="#FFB99C"
-          strokeLinecap="round"
-          strokeWidth={7}
-        />
-        <Circle cx={57} cy={67} r={4} fill="#1E2A22" />
-        <Circle cx={91} cy={67} r={4} fill="#1E2A22" />
-        <Path
-          d="M65 79Q74 89 83 79"
-          stroke="#1E2A22"
-          strokeWidth={4}
-          strokeLinecap="round"
-          fill="none"
-        />
-      </Svg>
-    </Animated.View>
-  );
-}
-export function Dish({ title }: { title: string }) {
-  const [bg, ink] = [
-    ["#F7C4B0", "#983D1D"],
-    ["#D6EACB", "#276747"],
-    ["#FAE1AA", "#88581A"],
-  ][title.includes("omelette") ? 0 : title.length % 3];
-  return (
-    <View
-      style={{
-        height: 164,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: bg,
-      }}
-    >
-      <Soup size={68} strokeWidth={1.6} color={ink} />
-    </View>
-  );
-}
+export { Mascot } from "./Mascot";
+export { Dish } from "./Dish";
 export const pages = ["Pantry", "Recipes", "Scan", "Saved", "Profile"] as const;
 export type Page = (typeof pages)[number];
 export function Navigation({

@@ -1,7 +1,18 @@
+import Animated, { FadeIn, FadeInRight } from "react-native-reanimated";
 import React, { useState } from "react";
 import { ScrollView, View, KeyboardAvoidingView, Platform } from "react-native";
 import { useQuery } from "@tanstack/react-query";
-import { Button, Card, Field, Mascot, T, useColors } from "@crisper/ui";
+import {
+  useMotion,
+  Skeleton,
+  duration,
+  Button,
+  Card,
+  Field,
+  Mascot,
+  T,
+  useColors,
+} from "@crisper/ui";
 import { api, signIn } from "./api";
 const pages = [
   ["Meet Crisper", "Snap a photo of your fridge and check what we found."],
@@ -38,6 +49,7 @@ export function Welcome({
         false,
       ),
   });
+  const { reduced, pulse } = useMotion();
   const neon = mode.data?.mode === "neon";
   async function submit() {
     setBusy(true);
@@ -45,6 +57,7 @@ export function Welcome({
     try {
       await signIn(mode.data!.mode, email, password, create);
     } catch (e) {
+      pulse("error");
       setError(e instanceof Error ? e.message : "Try signing in again.");
     } finally {
       setBusy(false);
@@ -64,11 +77,29 @@ export function Welcome({
           justifyContent: "center",
         }}
       >
-        <Mascot />
+        <Mascot
+          mood={
+            busy
+              ? "thinking"
+              : onboarded
+                ? "idle"
+                : (["idle", "thinking", "happy"] as const)[index]
+          }
+        />
         {!onboarded ? (
           <>
-            <T kind="display">{pages[index][0]}</T>
-            <T muted>{pages[index][1]}</T>
+            <Animated.View
+              key={index}
+              style={{ gap: 12 }}
+              entering={
+                reduced
+                  ? FadeIn.duration(duration.fast)
+                  : FadeInRight.duration(duration.base)
+              }
+            >
+              <T kind="display">{pages[index][0]}</T>
+              <T muted>{pages[index][1]}</T>
+            </Animated.View>
             <View className="flex-row gap-2">
               {pages.map((_, i) => (
                 <View
@@ -94,7 +125,7 @@ export function Welcome({
             <T kind="display">Crisper</T>
             <T muted>Cook what you have.</T>
             {mode.isLoading ? (
-              <T>Connecting to your kitchen…</T>
+              <Skeleton rows={2} />
             ) : !mode.data ? (
               <Card>
                 <T>Couldn’t reach Crisper. Check your connection.</T>
