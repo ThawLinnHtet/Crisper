@@ -6,7 +6,6 @@ import {
   useColorScheme,
   RefreshControl,
   View,
-  ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -47,6 +46,12 @@ export default function Home() {
   const [dark, setDark] = useState(system === "dark"),
     [haptics, setHaptics] = useState(true),
     [seen, setSeen] = useState<boolean>();
+  const [newest, setNewest] = useState<string[]>([]);
+  useEffect(() => {
+    if (!newest.length) return;
+    const timer = setTimeout(() => setNewest([]), 1800);
+    return () => clearTimeout(timer);
+  }, [newest]);
   const [page, change] = useState<Page>("Pantry"),
     [scan, setScan] = useState(false),
     [urgent, setUrgent] = useState(false),
@@ -194,6 +199,7 @@ export default function Home() {
                 >
                   {page === "Pantry" && (
                     <Pantry
+                      newest={newest}
                       add={(i) => setEdit(i || null)}
                       scan={() => setScan(true)}
                     />
@@ -232,7 +238,8 @@ export default function Home() {
               {scan && (
                 <Scan
                   close={() => setScan(false)}
-                  done={() => {
+                  done={(ids) => {
+                    setNewest(ids);
                     setScan(false);
                     navigate("Pantry");
                   }}
