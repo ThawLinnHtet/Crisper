@@ -3,7 +3,8 @@
     "name": "Crisper",
     "slug": "crisper",
     "scheme": "crisper",
-    "version": "1.0.0",
+    "version": "1.0.1",
+    "icon": "./assets/icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "plugins": [
@@ -27,6 +28,12 @@
     ],
     "android": {
       "package": "app.crisper.mobile",
+      "versionCode": 2,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "backgroundColor": "#FFF4DB",
+        "monochromeImage": "./assets/monochrome.png"
+      },
       "permissions": [
         "android.permission.CAMERA"
       ]
