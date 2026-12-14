@@ -221,9 +221,9 @@ export function Profile({
               <Ring key={n} life={7} days={n} />
             ))}
           </Row>
-          <Dish title="Spinach omelette" />
-          <Dish title="Mango smoothie" />
-          <Dish title="Carrot fried rice" />
+          <Dish id="spinach-omelette" />
+          <Dish id="mango-smoothie" />
+          <Dish id="carrot-fried-rice" />
           {(["primary", "accent", "secondary", "ghost"] as const).map((v) => (
             <Button key={v} variant={v} onPress={() => {}}>
               {v}

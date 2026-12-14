@@ -333,7 +333,7 @@ export function Ring({ days, life }: { days: number; life: number }) {
 }
 export * from "./Sheet";
 export { Mascot } from "./Mascot";
-export { Dish } from "./Dish";
+export { Dish, DishCredit } from "./Dish";
 export const pages = ["Pantry", "Recipes", "Scan", "Saved", "Profile"] as const;
 export type Page = (typeof pages)[number];
 export function Navigation({

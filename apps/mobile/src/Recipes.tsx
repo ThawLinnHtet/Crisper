@@ -27,6 +27,7 @@ import {
   Tap,
   useColors,
   Dish,
+  DishCredit,
   duration,
   springs,
 } from "@crisper/ui";
@@ -100,7 +101,7 @@ export function Detail({
       title={cooking ? "What did you use?" : r.title}
       close={close}
       origin={origin}
-      hero={cooking ? undefined : <Dish title={r.title} height={214} />}
+      hero={cooking ? undefined : <Dish id={r.id} height={214} />}
     >
       {cooking ? (
         <>
@@ -185,6 +186,7 @@ export function Detail({
           >
             {r.saved ? "Remove from saved" : "Save recipe"}
           </Button>
+          <DishCredit id={r.id} />
         </>
       )}
     </Sheet>
@@ -300,7 +302,7 @@ function Swipe({
               deck,
             ]}
           >
-            <Dish title={upcoming.title} />
+            <Dish id={upcoming.id} />
             <View style={{ padding: 16, gap: 8 }}>
               <T kind="heading">{upcoming.title}</T>
               <T muted>{upcoming.timeMinutes} min</T>
@@ -327,7 +329,7 @@ function Swipe({
             >
               <Card style={{ padding: 0, overflow: "hidden", gap: 0 }}>
                 <View ref={image} collapsable={false}>
-                  <Dish title={r.title} />
+                  <Dish id={r.id} />
                 </View>
                 <Animated.View
                   style={[

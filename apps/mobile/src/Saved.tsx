@@ -38,7 +38,7 @@ function SavedRecipe({
             collapsable={false}
             style={{ width: 68, borderRadius: 14, overflow: "hidden" }}
           >
-            <Dish title={recipe.title} height={68} compact />
+            <Dish id={recipe.id} height={68} />
           </View>
           <View style={{ flex: 1, gap: 4 }}>
             <T kind="heading">{recipe.title}</T>

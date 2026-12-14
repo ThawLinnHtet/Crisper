@@ -10,7 +10,7 @@ Crisper helps you decide what to cook with the groceries you already have. Revie
 
 The screenshots show the Expo web preview at 390 × 844 with sample data. Open `docs/screens/index.html` locally for a clickable gallery. The sign-in screen shows local development mode.
 
-Recipe illustrations and the tomato mascot use local SVG shapes. Reanimated drives the scan, recipe cards, draggable sheets, expiry rings and floating tabs. The app follows the device’s reduced motion setting. Profile controls haptics separately.
+Recipe cards, saved items and details use bundled [food photographs](docs/recipe-photos.md). These are serving examples. Ingredients and garnishes may differ from the recipe. The tomato mascot uses local SVG shapes. Reanimated drives the scan, recipe cards, draggable sheets, expiry rings and floating tabs. The app follows the device’s reduced motion setting. Profile controls haptics separately.
 
 ## Run locally
 
