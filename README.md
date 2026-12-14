@@ -23,7 +23,9 @@ Use Node.js 22.19+ on the 22.x line or Node.js 24.3+ on the 24.x line, npm, and 
 5. In another terminal, run `npm run mobile` and launch a development build, or follow the Expo Go steps below. The Android emulator defaults to `http://10.0.2.2:3000/v1`. For a physical phone, point `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` at a reachable HTTPS address ending in `/v1`. The API binds to loopback unless `HOST` is set.
 6. Create an account and add eggs, spinach and tomatoes. Open Recipes to try the spinach omelette. A demo scan returns fixed sample detections. Only selected items enter the pantry after confirmation.
 
-Use non-sensitive images during development. Expiry dates are estimates. Check the packaging and edit them as needed. Dietary filters use recipe tags and do not guarantee allergy safety.
+Use non-sensitive images during development. Review food names and counts before saving. Uncertain matches and merged duplicates start unchecked. An explicit expiry or use-by date in year-month-day order can appear as a suggestion. Verify it against the label in the editor before accepting it.
+
+Missing dates stay unknown until you enter one. Undated ingredients still count toward recipe matches, but do not trigger expiry reminders or badges. Older dates may be estimates. Migration `0002_optional_expiry` preserves them because the original records do not distinguish estimates from dates you entered. Apply the migration and update the API before using the new mobile client. Dietary filters use recipe tags and do not guarantee allergy safety.
 
 ### Expo Go on a phone
 

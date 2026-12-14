@@ -23,6 +23,63 @@ test("Groq object and array responses use the same detection validation", () => 
   }
   assert.throws(() => parseDetections("{}"));
 });
+test("a malformed detection does not hide valid groceries in the same photo", () => {
+  const items = parseDetections(
+    JSON.stringify([
+      { name: "Unidentified jar", confidence: 0.3 },
+      { name: "Pear", confidence: 0.9, quantity: -1, box: [1, 1, 0, 0] },
+      { name: "", confidence: 0.9 },
+      { name: "Apple", confidence: 0.65 },
+    ]),
+  );
+  assert.deepEqual(
+    items.map((item) => item.name),
+    ["Pear", "Apple"],
+  );
+  assert.equal(items[0].box, undefined);
+  assert.equal(items[0].quantity, undefined);
+  assert.equal(items[1].needsReview, true);
+});
+test("review merges aliases, drops conflicting counts and never invents a date", () => {
+  const results = parseDetections(
+    JSON.stringify({
+      items: [
+        { name: "Tomatoes", confidence: 0.7, quantity: 2 },
+        {
+          name: "Tomato",
+          confidence: 0.93,
+          quantity: 3,
+          expiresAt: "2027-01-01",
+        },
+        {
+          name: "Eggs",
+          confidence: 0.9,
+          quantity: 6,
+          expiryLabel: "EXP 2027-01-02",
+        },
+        { name: "Juice", confidence: 0.9, expiryLabel: "MFG 2026-12-12" },
+        { name: "Milk", confidence: 0.9, expiryLabel: "EXP 03/04/26" },
+        { name: "Cheese", confidence: 0.9, expiryLabel: "Use by 2026-02-30" },
+        {
+          name: "Bread",
+          confidence: 0.9,
+          expiryLabel: "Best before 2027-03-02",
+        },
+        { name: "Unknown", confidence: 0.2 },
+      ],
+    }),
+  );
+  assert.equal(results.length, 6);
+  assert.equal(results[0].name, "Tomato");
+  assert.equal(results[0].quantity, undefined);
+  assert.equal(results[0].needsReview, true);
+  assert.equal(results[1].quantity, 6);
+  assert.equal(results[1].suggestedExpiry, "2027-01-02");
+  for (const [index, result] of results.entries()) {
+    if (index !== 1) assert.equal(result.suggestedExpiry, undefined);
+    assert.equal(prepare(draft.parse(result), "2026-12-14").expiresAt, null);
+  }
+});
 test("unknown expiry stays unknown even for familiar or confident detections", () => {
   assert.equal(prepare({ name: "Jar" }, "2026-12-14").expiresAt, null);
   for (const name of ["Dragon fruit", "Eggs", "Spinach"]) {

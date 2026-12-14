@@ -45,7 +45,15 @@ export const draft = z.object({
 });
 export const detection = draft.omit({ expiresAt: true }).extend({
   confidence: z.number().min(0).max(1),
-  box: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
+  quantity: z.number().int().positive().max(100000).optional().catch(undefined),
+  expiryLabel: label.optional().catch(undefined),
+  box: z
+    .tuple([z.number(), z.number(), z.number(), z.number()])
+    .refine(
+      ([x, y, r, b]) => x >= 0 && y >= 0 && r <= 1 && b <= 1 && x < r && y < b,
+    )
+    .optional()
+    .catch(undefined),
 });
 export function prepare(input: z.infer<typeof draft>, today: string) {
   const category = input.category ?? "Other";

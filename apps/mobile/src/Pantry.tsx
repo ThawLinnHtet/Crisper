@@ -36,10 +36,12 @@ export function EditItem({
   item,
   close,
   review,
+  suggestedExpiry,
 }: {
   item?: Item;
   close: () => void;
   review?: (i: Item) => void;
+  suggestedExpiry?: string;
 }) {
   const { notify, pulse } = useMotion();
   const [saving, setSaving] = useState(false);
@@ -160,6 +162,11 @@ export function EditItem({
         placeholder="YYYY-MM-DD"
         maxLength={10}
       />
+      {suggestedExpiry && !date && name === item?.name && (
+        <Button variant="secondary" onPress={() => setDate(suggestedExpiry)}>
+          {"Use date from label · " + suggestedExpiry}
+        </Button>
+      )}
       <T muted kind="caption">
         Check the label. Leave blank if the date is unknown.
       </T>

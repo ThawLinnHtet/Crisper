@@ -10,6 +10,8 @@ Follow [local setup](../README.md#run-locally) with the demo provider. Use a tes
 | Type in the shopping list and profile name fields | The floating tabs hide during input. Add and Save name are reachable. Dismissing the keyboard restores navigation. |
 | Allow camera access, then scan or choose a photo | The camera frame sweeps while active. Review lists candidate ingredients and leaves low-confidence entries unchecked. Outlines appear only for valid coordinates returned by the provider. |
 | Change the selection and confirm | After a successful save, chips travel toward Pantry. The pantry briefly highlights saved entries. The red badge counts items due within three days. |
+| Scan duplicate foods with conflicting counts, then review a suggested date | Duplicates start unchecked with no disputed count. A suggested date requires acceptance in the editor. Add missing items or retry the photo if needed. |
+| Save without a date, then add and clear one | The item appears under Date unknown without a ring or a reminder. Setting a date changes its group. Clearing it restores Date unknown after sync. |
 | Disconnect the API during a test scan | Check the error feedback and the retry and manual entry controls. Restore the connection before retrying. |
 | Edit an expiry date, then scroll down and up | Check the ring, remaining days, group and badge. The tab bar hides on downward scroll and returns on upward scroll or at the end. |
 | Drag a recipe a short distance, then past the threshold | A short drag springs back. Swipe right to save or left to skip. Check the next card and the Saved tab. Save and Skip also work by tap. |

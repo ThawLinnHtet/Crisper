@@ -40,8 +40,33 @@ import {
 import { api, base, token, Item, report } from "./api";
 import { EditItem } from "./Pantry";
 import { sync } from "./pantryStore";
-type Found = Item & { confidence: number; selected: boolean; box?: number[] };
-type Status = { status: string; result: Found[]; error?: string };
+type Candidate = Pick<Item, "name" | "quantity" | "unit"> & {
+  confidence: number;
+  category?: string;
+  box?: number[];
+  needsReview?: boolean;
+  suggestedExpiry?: string;
+};
+type Found = Item &
+  Pick<Candidate, "box" | "suggestedExpiry"> & {
+    selected: boolean;
+    needsReview?: boolean;
+  };
+type Status = { status: string; result: Candidate[]; error?: string };
+function reviewDetails(item: Found) {
+  return [
+    item.needsReview && "Check item",
+    item.quantity
+      ? [item.quantity, item.unit].filter(Boolean).join(" ")
+      : "Count unknown",
+    item.expiresAt ||
+      (item.suggestedExpiry
+        ? "Verify " + item.suggestedExpiry
+        : "Date unknown"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export function Scan({
   close,
@@ -123,16 +148,26 @@ export function Scan({
       setPhoto(source.uri);
       setMessage("Preparing your photo…");
       const { width, height } = source;
-      const result = await manipulateAsync(
-        source.uri,
-        Math.max(width, height) > 1280
-          ? [{ resize: width > height ? { width: 1280 } : { height: 1280 } }]
-          : [],
-        { compress: 0.76, format: SaveFormat.JPEG },
-      );
+      const resize = (limit: number, compress: number) =>
+        manipulateAsync(
+          source.uri,
+          Math.max(width, height) > limit
+            ? [
+                {
+                  resize: width > height ? { width: limit } : { height: limit },
+                },
+              ]
+            : [],
+          { compress, format: SaveFormat.JPEG },
+        );
+      let result = await resize(1600, 0.85);
+      let blob = await (await fetch(result.uri)).blob();
+      if (blob.size > 5242880) {
+        result = await resize(1280, 0.76);
+        blob = await (await fetch(result.uri)).blob();
+      }
       setPhoto(result.uri);
       setAspect(result.width / result.height);
-      const blob = await (await fetch(result.uri)).blob();
       if (blob.size > 5242880)
         throw Error("Photo is too large. Try another photo.");
       const { imageKey, url } = await api<{
@@ -160,7 +195,7 @@ export function Scan({
         count = 0;
       socket.on("connect", () => socket.emit("scan.join", { scanId }));
       socket.on("scan.progress", ({ stage }) => setMessage(stage));
-      socket.on("scan.item", ({ item }: { item: Found }) => {
+      socket.on("scan.item", ({ item }: { item: Candidate }) => {
         if (!alive.current) return;
         setMessage("Found " + ++count + (count === 1 ? " item" : " items"));
         setFound((names) => [...names, item.name]);
@@ -181,14 +216,18 @@ export function Scan({
           if (status.status === "FAILED") throw Error(status.error);
           if (status.status === "DONE") {
             update(
-              status.result.map((i) => ({
-                ...i,
-                id: randomUUID(),
-                selected: i.confidence >= 0.5,
-                expiresAt: null,
-                shelfLifeDays: null,
-                category: i.category || "Other",
-              })),
+              status.result.map(({ confidence, ...i }) => {
+                const needsReview = !!i.needsReview || confidence < 0.8;
+                return {
+                  ...i,
+                  id: randomUUID(),
+                  needsReview,
+                  selected: !needsReview,
+                  expiresAt: null,
+                  shelfLifeDays: null,
+                  category: i.category || "Other",
+                };
+              }),
             );
             set("review");
             return;
@@ -318,6 +357,10 @@ export function Scan({
                   </Card>
                 )}
                 <T muted kind="caption">
+                  Scan one shelf at a time. Face labels toward the camera and
+                  keep items apart.
+                </T>
+                <T muted kind="caption">
                   {demo
                     ? "This test uploads a photo to your configured API."
                     : "Your photo goes to Crisper and Groq for identification. Crisper removes its copy within 24 hours."}
@@ -426,7 +469,12 @@ export function Scan({
                 ) : (
                   <>
                     <T>
-                      {items.length} found · {selected.length} selected
+                      {items.length
+                        ? items.length +
+                          " found · " +
+                          selected.length +
+                          " selected"
+                        : "No items found. Try a closer photo."}
                     </T>
                     <ScrollView
                       pointerEvents={busy ? "none" : "auto"}
@@ -438,13 +486,7 @@ export function Scan({
                             <Row>
                               <View style={{ flex: 1 }}>
                                 <Tap
-                                  label={
-                                    item.name +
-                                    ", " +
-                                    (item.confidence < 0.5 ? "maybe, " : "") +
-                                    Math.round(item.confidence * 100) +
-                                    " percent confidence"
-                                  }
+                                  label={item.name + ", " + reviewDetails(item)}
                                   selected={item.selected}
                                   onPress={() =>
                                     update(
@@ -476,13 +518,7 @@ export function Scan({
                                     <View style={{ flex: 1 }}>
                                       <T>{item.name}</T>
                                       <T muted kind="caption">
-                                        {item.confidence < 0.5
-                                          ? "Maybe · "
-                                          : ""}
-                                        {Math.round(item.confidence * 100)}%
-                                        {item.quantity
-                                          ? " · " + item.quantity
-                                          : ""}
+                                        {reviewDetails(item)}
                                       </T>
                                     </View>
                                   </Row>
@@ -512,6 +548,9 @@ export function Scan({
                       >
                         Add missing item
                       </Button>
+                      <Button variant="ghost" onPress={() => set("camera")}>
+                        Try another photo
+                      </Button>
                     </ScrollView>
                     {!!selected.length && (
                       <Button busy={busy} onPress={() => void confirm()}>
@@ -521,10 +560,15 @@ export function Scan({
                     {edit !== null && (
                       <EditItem
                         item={items[edit]}
+                        suggestedExpiry={items[edit]?.suggestedExpiry}
                         close={() => setEdit(null)}
                         review={(i) => {
                           const draft = [...items];
-                          draft[edit] = { ...i, selected: true, confidence: 1 };
+                          draft[edit] = {
+                            ...i,
+                            selected: true,
+                            box: items[edit]?.box,
+                          };
                           update(draft);
                         }}
                       />
