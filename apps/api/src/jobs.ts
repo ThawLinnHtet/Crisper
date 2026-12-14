@@ -7,6 +7,7 @@ import {
 
 import { db, open } from "./auth";
 import { sweep } from "./scans";
+import { hasAccess } from "./invitations";
 import { dateAt, diff, id, after } from "./domain";
 @Controller("internal/jobs")
 export class Jobs {
@@ -22,6 +23,7 @@ export class Jobs {
     });
     let sent = 0;
     for (const user of users) {
+      if (!hasAccess(user.email)) continue;
       const now = new Date(),
         today = dateAt(user.timezone, now);
       const hour = Number(

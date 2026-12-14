@@ -76,6 +76,18 @@ Use [render.yaml](render.yaml) with a free workspace without a payment method. T
 
 Check `/v1/health`, `/v1/auth/mode` and `/docs` on the service URL. Add the exact HTTPS origin to Neon Auth’s trusted domains. Set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` to the service URL ending in `/v1` and restart Metro. Expo Go can use the same in-app sign-in screen.
 
+## Private Android testing
+
+The EAS `preview` profile builds a signed APK using the deployed API. This profile disables remote reminders. In Firebase App Distribution, use the Android app with package `app.crisper.mobile`. Keep the signing key and increase the Android version code for updates.
+
+1. Under **Testers & Groups**, enable **Restrict invitation acceptance to recipient's email**. Use individual tester addresses or a private group. Avoid self-enrollment links.
+2. Upload the signed APK under **Releases**. Leave recipients empty to stage it without sending invitations. When ready, select the testers and distribute the release.
+3. Testers accept with their invited Google account, install the APK, then use Crisper's separate email/password sign-in. Firebase does not manage Crisper accounts or prevent copying an installed APK.
+
+For optional server-side restrictions, configure Neon email verification first. Check that testers can complete verification and that Neon returns a signed `emailVerified: true` claim. The 1.0.1 APK has no code-entry screen, so a code-only verification flow needs a separate verification step before enabling this policy.
+
+Set `CRISPER_INVITED_EMAILS` on the API to the comma-separated addresses, including the owner's address, and redeploy. Keep the list outside Git. An unset variable keeps normal access. An explicitly empty value denies everyone. Switching into private mode requires a fresh sign-in. Remove an address from both Firebase and the API list to stop future downloads and API requests. Previously downloaded files and offline pantry data remain on the device.
+
 ## Verification and release status
 
 Run `npm run build`, `npm run typecheck`, `npm test`, and `npm run bundle -w @crisper/mobile`. Integration tests require the migrated, seeded local database and local/demo settings. CI creates an isolated PostgreSQL service. The managed Auth test signs fixtures with a temporary local issuer.

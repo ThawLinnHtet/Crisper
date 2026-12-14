@@ -17,8 +17,9 @@ test(
     const subject = randomUUID(),
       email = subject + "@example.org",
       password = "test-" + randomUUID();
+    let emailVerified = true;
     const sign = (issuer: string, userEmail = email) =>
-      new SignJWT({ email: userEmail })
+      new SignJWT({ email: userEmail, emailVerified })
         .setIssuer(issuer)
         .setSubject(subject)
         .setIssuedAt()
@@ -88,6 +89,8 @@ test(
     issuer = origin;
     process.env.API_ORIGIN = origin;
     process.env.AUTH_MODE = "neon";
+    process.env.CRISPER_INVITED_EMAILS =
+      " other@example.org, " + email.toUpperCase();
     process.env.NEON_AUTH_BASE_URL = origin + "/main/auth";
     process.env.NEON_AUTH_JWKS_URL = origin + "/jwks";
     const app = await createApp();
@@ -100,6 +103,9 @@ test(
         .send({ email, password })
         .expect(201);
       assert.equal(signedUp.body.user.email, email);
+      emailVerified = false;
+      await client.post("/v1/auth/login").send({ email, password }).expect(403);
+      emailVerified = true;
       await client
         .post("/v1/auth/login")
         .send({ email, password: "wrong-password" })
@@ -128,7 +134,17 @@ test(
         .get("/v1/me")
         .set("Authorization", "Bearer " + session.body.access)
         .expect(401);
+      process.env.CRISPER_INVITED_EMAILS = "";
+      await client
+        .get("/v1/me")
+        .set("Authorization", "Bearer " + signedUp.body.access)
+        .expect(401);
+      await client
+        .post("/v1/auth/refresh")
+        .send({ refresh: signedUp.body.refresh })
+        .expect(401);
     } finally {
+      delete process.env.CRISPER_INVITED_EMAILS;
       await db.user.deleteMany({ where: { neonId: subject } });
       await db.$disconnect();
       await app.close();

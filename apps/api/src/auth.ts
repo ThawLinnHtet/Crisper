@@ -19,6 +19,7 @@ import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
 import type { Request } from "express";
 import { z } from "zod";
 import { day, publicUser } from "./domain";
+import { hasAccess, invitedEmails, requireInvitation } from "./invitations";
 export const db = new PrismaClient();
 export const open = () => SetMetadata("public", true);
 export type Signed = Request & { user: User };
@@ -40,6 +41,10 @@ const creds = z.object({
   password: z.string().min(8).max(200),
 });
 export const managed = () => process.env.AUTH_MODE === "neon";
+// Sessions issued before verified, invite-only access must sign in again.
+function sessionDigest(token: string) {
+  return digest(invitedEmails() === null ? token : "invited:" + token);
+}
 function assertLocal() {
   if (
     process.env.AUTH_MODE !== "local" ||
@@ -50,11 +55,12 @@ function assertLocal() {
 export async function authenticate(token: string) {
   if (!token) throw new UnauthorizedException();
   const session = await db.session.findUnique({
-    where: { access: digest(token) },
+    where: { access: sessionDigest(token) },
     include: { user: true },
   });
   if (
     !session ||
+    !hasAccess(session.user.email) ||
     session.validUntil <= new Date() ||
     !!session.user.neonId !== managed()
   )
@@ -84,8 +90,8 @@ async function issue(user: User) {
     refresh = secret();
   await db.session.create({
     data: {
-      id: digest(refresh),
-      access: digest(access),
+      id: sessionDigest(refresh),
+      access: sessionDigest(access),
       userId: user.id,
       validUntil: new Date(Date.now() + 900000),
       expiresAt: new Date(Date.now() + 30 * day),
@@ -113,6 +119,8 @@ export async function verifyIdentity(token: string) {
   });
   if (payload.role === "anonymous" || !payload.sub)
     throw new UnauthorizedException();
+  if (invitedEmails() !== null && payload.emailVerified !== true)
+    throw new HttpException("Verify your invited email before signing in.", 403);
   return {
     subject: payload.sub,
     email: z.email().parse(payload.email).toLowerCase(),
@@ -224,6 +232,8 @@ async function neonAuthenticate(
   if (!jwt)
     throw new HttpException("Verify your email, then sign in again.", 403);
   const { subject: neonId, email: verifiedEmail } = await verifyIdentity(jwt);
+  if (verifiedEmail !== email) throw new UnauthorizedException();
+  requireInvitation(verifiedEmail);
   const user = await db.user.upsert({
     where: { neonId },
     create: { neonId, email: verifiedEmail },
@@ -242,6 +252,7 @@ export class Auth {
   }
   @Post("register") async register(@Body() data: unknown) {
     const { email, password } = creds.parse(data);
+    requireInvitation(email);
     if (managed()) return neonAuthenticate("register", email, password);
     assertLocal();
     const salt = secret();
@@ -254,6 +265,7 @@ export class Auth {
   }
   @Post("login") async login(@Body() data: unknown) {
     const { email, password } = creds.parse(data);
+    requireInvitation(email);
     if (managed()) return neonAuthenticate("login", email, password);
     assertLocal();
     const user = await db.user.findUnique({ where: { email } });
@@ -264,13 +276,14 @@ export class Auth {
     return issue(user);
   }
   @Post("refresh") async refresh(@Body("refresh") token: string) {
-    const id = digest(code.parse(token));
+    const id = sessionDigest(code.parse(token));
     const session = await db.session.findUnique({
       where: { id },
       include: { user: true },
     });
     if (
       !session ||
+      !hasAccess(session.user.email) ||
       session.expiresAt <= new Date() ||
       !!session.user.neonId !== managed() ||
       !(await db.session.deleteMany({ where: { id } })).count
@@ -279,7 +292,7 @@ export class Auth {
     return issue(session.user);
   }
   @Post("logout") async logout(@Body("refresh") token: string) {
-    await db.session.deleteMany({ where: { id: digest(code.parse(token)) } });
+    await db.session.deleteMany({ where: { id: sessionDigest(code.parse(token)) } });
     return { ok: true };
   }
 }

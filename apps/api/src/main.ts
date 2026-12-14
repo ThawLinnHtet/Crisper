@@ -1,5 +1,7 @@
 import "dotenv/config";
 import { createApp } from "./app";
+import { invitedEmails } from "./invitations";
+invitedEmails();
 if (
   process.env.NODE_ENV === "production" &&
   (process.env.AUTH_MODE !== "neon" ||
