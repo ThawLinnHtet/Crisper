@@ -18,7 +18,7 @@ const pages = [
   ["Meet Crisper", "Snap a photo of your fridge and check what we found."],
   [
     "Use it in time",
-    "Track expiry estimates and choose when to get a reminder.",
+    "Enter expiry dates from your labels or add them later.",
   ],
   [
     "Cook what you have",

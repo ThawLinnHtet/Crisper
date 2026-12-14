@@ -19,7 +19,11 @@ export class Recipes {
     const today = dateAt(user.timezone);
     const [items, recipes, saved] = await Promise.all([
       db.item.findMany({
-        where: { userId: user.id, status: "ACTIVE", expiresAt: { gte: today } },
+        where: {
+          userId: user.id,
+          status: "ACTIVE",
+          OR: [{ expiresAt: null }, { expiresAt: { gte: today } }],
+        },
       }),
       db.recipe.findMany(),
       db.saved.findMany({ where: { userId: user.id } }),
@@ -86,7 +90,10 @@ export class Recipes {
         userId: req.user.id,
         id: { in: ids },
         status: "ACTIVE",
-        expiresAt: { gte: dateAt(req.user.timezone) },
+        OR: [
+          { expiresAt: null },
+          { expiresAt: { gte: dateAt(req.user.timezone) } },
+        ],
       },
       data: { status: "USED" },
     });

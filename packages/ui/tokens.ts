@@ -32,6 +32,7 @@ export const expiry = {
   soon: "#F5A623",
   urgent: "#D64550",
   expired: "#D64550",
+  unknown: "#808480",
 } as const;
 
 export const spacing = {
@@ -96,6 +97,7 @@ export const typography = {
 } as const;
 
 export function expiryState(daysLeft: number) {
+  if (!Number.isFinite(daysLeft)) return "unknown";
   if (daysLeft < 0) return "expired";
   if (daysLeft <= 1) return "urgent";
   if (daysLeft <= 3) return "soon";

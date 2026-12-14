@@ -15,14 +15,22 @@ import { db, Signed } from "./auth";
 import { dateAt, draft, id, prepare } from "./domain";
 @Controller("pantry")
 export class Pantry {
-  @Get() list(@Req() { user }: Signed, @Query("status") status = "ACTIVE") {
-    return db.item.findMany({
+  @Get() async list(
+    @Req() { user }: Signed,
+    @Query("status") status = "ACTIVE",
+    @Query("nullableDates") nullableDates?: string,
+  ) {
+    const items = await db.item.findMany({
       where: {
         userId: user.id,
         status: z.enum(["ACTIVE", "USED", "DISCARDED"]).parse(status),
       },
       orderBy: { expiresAt: "asc" },
     });
+    // Older APKs call localeCompare on the date and already accept empty strings.
+    return nullableDates === "true"
+      ? items
+      : items.map((i) => ({ ...i, expiresAt: i.expiresAt ?? "" }));
   }
   @Post() async add(@Req() { user }: Signed, @Body() data: unknown) {
     const input = draft.extend({ id: id.optional() }).parse(data);

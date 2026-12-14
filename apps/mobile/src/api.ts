@@ -22,8 +22,8 @@ export type Item = {
   quantity?: number | null;
   unit?: string | null;
   category: string;
-  expiresAt: string;
-  shelfLifeDays: number;
+  expiresAt: string | null;
+  shelfLifeDays: number | null;
 };
 export type Recipe = {
   id: string;
@@ -52,8 +52,8 @@ export const today = () =>
     month: "2-digit",
     day: "2-digit",
   }).format(new Date());
-export const days = (date: string) =>
-  Math.round((Date.parse(date) - Date.parse(today())) / 86400000);
+export const days = (date: string | null) =>
+  date ? Math.round((Date.parse(date) - Date.parse(today())) / 86400000) : NaN;
 export function report(e: unknown) {
   Alert.alert("Couldn't finish", e instanceof Error ? e.message : "Try again.");
 }

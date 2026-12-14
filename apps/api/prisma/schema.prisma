@@ -56,8 +56,8 @@ model Item {
   quantity       Float?
   unit           String?
   addedAt        DateTime @default(now())
-  expiresAt      String
-  shelfLifeDays  Int
+  expiresAt      String?
+  shelfLifeDays  Int?
   status         Status   @default(ACTIVE)
   scanId         String?
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)

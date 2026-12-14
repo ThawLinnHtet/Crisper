@@ -68,7 +68,7 @@ export function sync(): Promise<void> {
             await save(owner, { items, writes: writes.slice(1) });
         });
       }
-      const items = await api<Item[]>("/pantry");
+      const items = await api<Item[]>("/pantry?nullableDates=true");
       await serialize(async () => {
         if (!pantry.getState().writes.length)
           await save(owner, { items, writes: [] });
@@ -97,7 +97,7 @@ export async function changeItem(
     category,
     unit,
     quantity,
-    ...(expiresAt ? { expiresAt } : {}),
+    expiresAt: expiresAt || null,
   };
   const write =
     action === "add"

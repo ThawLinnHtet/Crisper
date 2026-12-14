@@ -23,7 +23,7 @@ import { Server as Socket } from "socket.io";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { authenticate, db, Signed } from "./auth";
-import { dateAt, day, detection, draft, id, prepare, shelf } from "./domain";
+import { dateAt, day, detection, draft, id, normalize, prepare } from "./domain";
 const env = process.env;
 const r2 = env.R2_ENDPOINT
   ? new S3Client({
@@ -175,14 +175,11 @@ async function processScan(scanId: string, key: string) {
         const raw = await detect(image);
         const merged = new Map<string, z.infer<typeof detection>>();
         for (const item of raw) {
-          const name = prepare(item, dateAt("UTC")).normalizedName;
+          const name = normalize(item.name);
           if ((merged.get(name)?.confidence ?? -1) < item.confidence)
             merged.set(name, item);
         }
-        const items = Array.from(merged.values(), (i) => ({
-          ...i,
-          shelfLifeDays: shelf(i.name, i.category),
-        }));
+        const items = Array.from(merged.values());
         await db.scan.update({
           where: { id: scanId },
           data: { status: "DONE", result: items },

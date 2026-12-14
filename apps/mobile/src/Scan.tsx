@@ -185,7 +185,8 @@ export function Scan({
                 ...i,
                 id: randomUUID(),
                 selected: i.confidence >= 0.5,
-                expiresAt: "",
+                expiresAt: null,
+                shelfLifeDays: null,
                 category: i.category || "Other",
               })),
             );
@@ -217,7 +218,7 @@ export function Scan({
             category,
             quantity,
             unit,
-            expiresAt: expiresAt || undefined,
+            expiresAt,
           }),
         ),
       });

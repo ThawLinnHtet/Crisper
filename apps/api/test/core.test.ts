@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { createApp } from "../src/app";
 import { db } from "../src/auth";
-import { after, dateAt, normalize, shelf } from "../src/domain";
+import { after, dateAt, draft, normalize, prepare } from "../src/domain";
 import { recipes } from "../src/seed";
 import { parseDetections } from "../src/scans";
 
@@ -23,10 +23,29 @@ test("Groq object and array responses use the same detection validation", () => 
   }
   assert.throws(() => parseDetections("{}"));
 });
-test("canonical names, defaults, timezones and original seed coverage", () => {
+test("unknown expiry stays unknown even for familiar or confident detections", () => {
+  assert.equal(prepare({ name: "Jar" }, "2026-12-14").expiresAt, null);
+  for (const name of ["Dragon fruit", "Eggs", "Spinach"]) {
+    for (const confidence of [0.3, 0.99]) {
+      const [item] = parseDetections(JSON.stringify([{ name, confidence }]));
+      const saved = prepare(draft.parse(item), "2026-12-14");
+      assert.equal(saved.expiresAt, null);
+      assert.equal(saved.shelfLifeDays, null);
+    }
+  }
+  const dated = prepare(
+    { name: "Eggs", expiresAt: "2026-12-20" },
+    "2026-12-14",
+  );
+  assert.equal(dated.shelfLifeDays, 6);
+  assert.equal(
+    prepare(draft.parse({ ...dated, expiresAt: null }), "2026-12-14").expiresAt,
+    null,
+  );
+});
+test("canonical names, timezones and original seed coverage", () => {
   assert.equal(normalize(" Tomatoes "), "tomato");
   assert.equal(normalize("Scallions"), "spring onion");
-  assert.equal(shelf("Eggs"), 21);
   assert.equal(
     dateAt("Asia/Yangon", new Date("2026-01-01T18:00Z")),
     "2026-01-02",
@@ -111,16 +130,40 @@ test(
         .expect(200);
       const { scanId } = (await post("scans", { imageKey })).body;
       await new Promise((r) => setTimeout(r, 1200));
-      assert.equal((await get("scans/" + scanId)).body.status, "DONE");
+      const scan = (await get("scans/" + scanId)).body;
+      assert.equal(scan.status, "DONE");
+      assert.ok(scan.result.every((i: any) => i.shelfLifeDays == null));
       assert.equal((await get("pantry")).body.length, 1);
       const confirm = () =>
         post("scans/" + scanId + "/confirm", { items: [{ name: "Spinach" }] });
-      await Promise.all([confirm(), confirm()]);
+      const [confirmed] = await Promise.all([confirm(), confirm()]);
+      const spinach = confirmed.body[0];
+      assert.equal(spinach.expiresAt, null);
+      assert.equal(spinach.shelfLifeDays, null);
+      const pantry = (await get("pantry?nullableDates=true")).body;
+      assert.equal(
+        pantry.find((i: any) => i.id === spinach.id).expiresAt,
+        null,
+      );
+      assert.equal(
+        (await get("pantry")).body.find((i: any) => i.id === spinach.id)
+          .expiresAt,
+        "",
+      );
       assert.equal((await get("pantry")).body.length, 2);
       const recipe = (
         await get("recipes/suggestions?expiringOnly=true")
       ).body.find((r: any) => r.id === "spinach-omelette");
       assert.equal(recipe.coverage, 2 / 3);
+      assert.deepEqual(recipe.expiring, ["Eggs"]);
+      const edit = (expiresAt: string | null) =>
+        client
+          .patch("/v1/pantry/" + spinach.id)
+          .set(auth)
+          .send({ expiresAt })
+          .expect(200);
+      assert.equal((await edit(today)).body.expiresAt, today);
+      assert.equal((await edit(null)).body.expiresAt, null);
       await post("recipes/" + recipe.id + "/save", {});
       assert.equal((await get("recipes/saved")).body.length, 1);
       await post("shopping", { names: recipe.need });

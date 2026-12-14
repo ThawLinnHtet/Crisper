@@ -42,7 +42,7 @@ export class Jobs {
         },
         orderBy: { expiresAt: "asc" },
       });
-      if (!items.length) continue;
+      if (!items[0]?.expiresAt) continue;
       const claimed = await db.user.updateMany({
         where: { id: user.id, lastNotifiedOn: user.lastNotifiedOn },
         data: { lastNotifiedOn: today },
