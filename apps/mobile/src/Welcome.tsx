@@ -1,6 +1,8 @@
 import Animated, { FadeIn, FadeInRight } from "react-native-reanimated";
-import React, { useState } from "react";
-import { ScrollView, View, KeyboardAvoidingView, Platform } from "react-native";
+import React, { useRef, useState } from "react";
+import { TextInput, useWindowDimensions, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
 import {
   useMotion,
@@ -37,6 +39,12 @@ export function Welcome({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const c = useColors();
+  const safe = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const passwordField = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [editingPassword, setEditingPassword] = useState(false);
+  // Keep room for both actions and, when editing email, the password row.
+  const clearance = Math.min(height * 0.32, editingPassword ? 156 : 244);
   const mode = useQuery({
     queryKey: ["mode"],
     queryFn: () =>
@@ -71,102 +79,109 @@ export function Welcome({
     }
   }
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    <KeyboardAwareScrollView
+      style={{ flex: 1 }}
+      bottomOffset={clearance}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{
+        padding: 24,
+        paddingBottom: Math.max(24, safe.bottom),
+        gap: 16,
+        flexGrow: 1,
+        justifyContent: "center",
+      }}
     >
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          padding: 24,
-          gap: 16,
-          flexGrow: 1,
-          justifyContent: "center",
-        }}
-      >
-        <Mascot
-          mood={
-            busy
-              ? "thinking"
-              : onboarded
-                ? "idle"
-                : (["idle", "thinking", "happy"] as const)[index]
-          }
-        />
-        {!onboarded ? (
-          <>
-            <Animated.View
-              key={index}
-              style={{ gap: 12 }}
-              entering={
-                reduced
-                  ? FadeIn.duration(duration.fast)
-                  : FadeInRight.duration(duration.base)
-              }
-            >
-              <T kind="display">{pages[index][0]}</T>
-              <T muted>{pages[index][1]}</T>
-            </Animated.View>
-            <View className="flex-row gap-2">
-              {pages.map((_, i) => (
-                <View
-                  key={i}
-                  style={{
-                    backgroundColor: i === index ? c.primary : c.border,
-                    width: 24,
-                    height: 5,
-                    borderRadius: 5,
-                  }}
-                />
-              ))}
-            </View>
-            <Button onPress={() => (index === 2 ? finish() : set(index + 1))}>
-              {index === 2 ? "Get started" : "Continue"}
-            </Button>
-            <Button variant="ghost" onPress={finish}>
-              Skip
-            </Button>
-          </>
-        ) : (
-          <>
-            <T kind="display">Crisper</T>
-            <T muted>Cook what you have.</T>
-            <Field
-              label="Email"
-              autoCapitalize="none"
-              autoComplete="email"
-              keyboardType="email-address"
-              value={email}
-              onChangeText={setEmail}
-            />
-            <Field
-              label="Password"
-              secureTextEntry
-              value={password}
-              onChangeText={setPassword}
-              placeholder="At least 8 characters"
-            />
-            {!!error && <T>{error}</T>}
-            <Button onPress={submit} busy={busy}>
-              {create ? "Create account" : "Sign in"}
-            </Button>
-            <Button
-              variant="ghost"
-              onPress={() => {
-                setCreate(!create);
-                setError("");
-              }}
-            >
-              {create ? "Sign in instead" : "Create account"}
-            </Button>
-            {mode.data?.demo && (
-              <T kind="caption" muted>
-                Demo mode uses sample scan results.
-              </T>
-            )}
-          </>
-        )}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <Mascot
+        mood={
+          busy
+            ? "thinking"
+            : onboarded
+              ? "idle"
+              : (["idle", "thinking", "happy"] as const)[index]
+        }
+      />
+      {!onboarded ? (
+        <>
+          <Animated.View
+            key={index}
+            style={{ gap: 12 }}
+            entering={
+              reduced
+                ? FadeIn.duration(duration.fast)
+                : FadeInRight.duration(duration.base)
+            }
+          >
+            <T kind="display">{pages[index][0]}</T>
+            <T muted>{pages[index][1]}</T>
+          </Animated.View>
+          <View className="flex-row gap-2">
+            {pages.map((_, i) => (
+              <View
+                key={i}
+                style={{
+                  backgroundColor: i === index ? c.primary : c.border,
+                  width: 24,
+                  height: 5,
+                  borderRadius: 5,
+                }}
+              />
+            ))}
+          </View>
+          <Button onPress={() => (index === 2 ? finish() : set(index + 1))}>
+            {index === 2 ? "Get started" : "Continue"}
+          </Button>
+          <Button variant="ghost" onPress={finish}>
+            Skip
+          </Button>
+        </>
+      ) : (
+        <>
+          <T kind="display">Crisper</T>
+          <T muted>Cook what you have.</T>
+          <Field
+            label="Email"
+            autoCapitalize="none"
+            autoComplete="email"
+            keyboardType="email-address"
+            onFocus={() => setEditingPassword(false)}
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => passwordField.current?.focus()}
+            value={email}
+            onChangeText={setEmail}
+          />
+          <Field
+            ref={passwordField}
+            label="Password"
+            secureTextEntry
+            onFocus={() => setEditingPassword(true)}
+            autoComplete={create ? "new-password" : "current-password"}
+            returnKeyType="done"
+            onSubmitEditing={() => !busy && void submit()}
+            value={password}
+            onChangeText={setPassword}
+            placeholder="At least 8 characters"
+          />
+          {!!error && <T>{error}</T>}
+          <Button onPress={submit} busy={busy}>
+            {create ? "Create account" : "Sign in"}
+          </Button>
+          <Button
+            variant="ghost"
+            onPress={() => {
+              setCreate(!create);
+              setError("");
+            }}
+          >
+            {create ? "Sign in instead" : "Create account"}
+          </Button>
+          {mode.data?.demo && (
+            <T kind="caption" muted>
+              Demo mode uses sample scan results.
+            </T>
+          )}
+        </>
+      )}
+    </KeyboardAwareScrollView>
   );
 }

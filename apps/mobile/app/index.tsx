@@ -1,12 +1,10 @@
 import React, { useState, useEffect, useRef } from "react";
-import {
-  ScrollView,
-  AppState,
-  useColorScheme,
-  RefreshControl,
-  View,
-} from "react-native";
+import { AppState, useColorScheme, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  KeyboardAwareScrollView,
+  useKeyboardState,
+} from "react-native-keyboard-controller";
 import { StatusBar } from "expo-status-bar";
 import { useQueryClient } from "@tanstack/react-query";
 import NetInfo from "@react-native-community/netinfo";
@@ -61,8 +59,9 @@ export default function Home() {
     [hidden, hide] = useState(false),
     [, tick] = useState(today());
   const client = useQueryClient(),
-    scroll = useRef<React.ComponentRef<typeof ScrollView>>(null),
+    scroll = useRef<React.ComponentRef<typeof KeyboardAwareScrollView>>(null),
     last = useRef(0);
+  const keyboardOpen = useKeyboardState((state) => state.isVisible);
   useEffect(() => {
     void restore();
     Storage.multiGet(["dark", "haptics", "onboarded"]).then(
@@ -157,12 +156,22 @@ export default function Home() {
           ) : (
             <>
               <MotionPause paused={scan || edit !== undefined}>
-                <ScrollView
+                <KeyboardAwareScrollView
                   ref={scroll}
+                  enabled={
+                    !scan &&
+                    edit === undefined &&
+                    (page === "Profile" || page === "Saved")
+                  }
+                  bottomOffset={page === "Profile" ? 96 : 24}
                   keyboardShouldPersistTaps="handled"
                   scrollEventThrottle={32}
                   onScroll={({ nativeEvent: e }) => {
                     const y = e.contentOffset.y;
+                    if (keyboardOpen) {
+                      last.current = y;
+                      return;
+                    }
                     if (
                       y < 24 ||
                       y + e.layoutMeasurement.height >=
@@ -217,13 +226,13 @@ export default function Home() {
                       setHaptics={preference("haptics", setHaptics)}
                     />
                   )}
-                </ScrollView>
+                </KeyboardAwareScrollView>
               </MotionPause>
               <Navigation
                 active={page}
                 count={count}
                 change={navigate}
-                hidden={hidden}
+                hidden={hidden || keyboardOpen}
               />
               {edit !== undefined && (
                 <EditItem

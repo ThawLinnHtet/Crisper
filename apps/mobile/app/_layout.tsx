@@ -2,6 +2,7 @@ import "../global.css";
 import { Stack } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useFonts } from "expo-font";
 import { Fraunces_500Medium } from "@expo-google-fonts/fraunces/500Medium";
 import { DMSans_400Regular } from "@expo-google-fonts/dm-sans/400Regular";
@@ -20,9 +21,11 @@ export default function Layout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <QueryClientProvider client={client}>
-          <Stack screenOptions={{ headerShown: false }} />
-        </QueryClientProvider>
+        <KeyboardProvider>
+          <QueryClientProvider client={client}>
+            <Stack screenOptions={{ headerShown: false }} />
+          </QueryClientProvider>
+        </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

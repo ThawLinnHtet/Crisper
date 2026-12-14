@@ -1,11 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  KeyboardAvoidingView,
   Keyboard,
   Modal,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -17,6 +14,10 @@ import {
   GestureHandlerRootView,
 } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  KeyboardAwareScrollView,
+  KeyboardEvents,
+} from "react-native-keyboard-controller";
 import Animated, {
   Easing,
   runOnJS,
@@ -123,6 +124,21 @@ export function Sheet({
   useEffect(() => {
     travel.value = small ? full - half : 0;
   }, [full, half]);
+  // A collapsed sheet can be shorter than the keyboard itself.
+  useEffect(() => {
+    if (!small) return;
+    // Let the sheet expand before scrolling against the new field positions.
+    const expand = KeyboardEvents.addListener("keyboardWillShow", () => {
+      if (!closing.current) travel.value = 0;
+    });
+    const finishExpand = KeyboardEvents.addListener("keyboardDidShow", () => {
+      if (!closing.current) setSmall(false);
+    });
+    return () => {
+      expand.remove();
+      finishExpand.remove();
+    };
+  }, [small, travel]);
   const dismiss = useCallback(() => {
     if (closing.current) return;
     closing.current = true;
@@ -191,9 +207,8 @@ export function Sheet({
       animationType="none"
     >
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <KeyboardAvoidingView
+        <View
           style={{ flex: 1, justifyContent: "flex-end", paddingTop: safe.top }}
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
         >
           <Animated.View
             style={[
@@ -274,10 +289,11 @@ export function Sheet({
                 </View>
               </View>
             </GestureDetector>
-            <ScrollView
+            <KeyboardAwareScrollView
               key={title}
+              enabled={!small}
+              bottomOffset={156}
               keyboardShouldPersistTaps="handled"
-              keyboardDismissMode="on-drag"
               onScrollBeginDrag={finish}
               contentContainerStyle={{
                 gap: 14,
@@ -300,9 +316,9 @@ export function Sheet({
                 </View>
               )}
               {children}
-            </ScrollView>
+            </KeyboardAwareScrollView>
           </Animated.View>
-        </KeyboardAvoidingView>
+        </View>
         {moving && target && shared && (
           <Animated.View
             pointerEvents="none"

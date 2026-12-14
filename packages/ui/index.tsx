@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import {
   Text,
   TextInput,
-  TextInputProps,
   View,
   Pressable,
   StyleSheet,
@@ -94,7 +93,10 @@ export function Card({ children, style }: Children & { style?: ViewStyle }) {
     </View>
   );
 }
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
+export function Field({
+  label,
+  ...props
+}: React.ComponentPropsWithRef<typeof TextInput> & { label: string }) {
   const c = useColors();
   return (
     <View style={{ gap: 4, minWidth: 0 }}>
