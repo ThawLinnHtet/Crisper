@@ -20,14 +20,21 @@ import {
   Viewfinder,
   flightTime,
 } from "./ScanMotion";
-import { Camera, Check, Pencil, Trash2, X } from "lucide-react-native";
+import {
+  Camera,
+  Check,
+  CircleHelp,
+  Pencil,
+  Trash2,
+  X,
+  ZoomIn as Magnify,
+} from "lucide-react-native";
 import { io } from "socket.io-client";
 import Animated, { FadeIn, FadeInDown, ZoomIn } from "react-native-reanimated";
 import {
   Page,
   Button,
   Card,
-  Chip,
   Row,
   T,
   Tap,
@@ -39,30 +46,41 @@ import {
 } from "@crisper/ui";
 import { api, base, token, Item, report } from "./api";
 import { EditItem } from "./Pantry";
+import { InspectPhoto } from "./InspectPhoto";
 import { sync } from "./pantryStore";
+const reasons = {
+  overlap: "Two names for the same spot. Check which fits.",
+  count: "Counts disagree. Add the amount if you know it.",
+  duplicate: "Similar items grouped. Check the total.",
+  size: "Verify the pack size on the label.",
+  label: "Check the name against the package.",
+  uncertain: "Maybe. Check the photo before adding.",
+};
 type Candidate = Pick<Item, "name" | "quantity" | "unit"> & {
   confidence: number;
   category?: string;
   box?: number[];
   needsReview?: boolean;
   suggestedExpiry?: string;
+  expiryText?: string;
+  reviewReason?: keyof typeof reasons;
 };
 type Found = Item &
-  Pick<Candidate, "box" | "suggestedExpiry"> & {
+  Pick<Candidate, "box" | "suggestedExpiry" | "expiryText" | "reviewReason"> & {
     selected: boolean;
     needsReview?: boolean;
   };
 type Status = { status: string; result: Candidate[]; error?: string };
+function reviewHint(item: Found) {
+  if (!item.needsReview) return "";
+  return reasons[item.reviewReason ?? "uncertain"] ?? reasons.uncertain;
+}
 function reviewDetails(item: Found) {
   return [
-    item.needsReview && "Check item",
     item.quantity
       ? [item.quantity, item.unit].filter(Boolean).join(" ")
       : "Count unknown",
-    item.expiresAt ||
-      (item.suggestedExpiry
-        ? "Verify " + item.suggestedExpiry
-        : "Date unknown"),
+    item.expiresAt || "Date unknown",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -107,6 +125,12 @@ export function Scan({
     [demo, setDemo] = useState<boolean>();
   const [items, update] = useState<Found[]>([]),
     [edit, setEdit] = useState<number | null>(null);
+  const [inspect, setInspect] = useState(false);
+  function patchItem(item: Found, patch: Partial<Found>) {
+    update((rows) =>
+      rows.map((row) => (row.id === item.id ? { ...row, ...patch } : row)),
+    );
+  }
   const [aspect, setAspect] = useState(1);
   const [frame, setFrame] = useState({ width: 0, height: 0 });
   const width = Math.min(frame.width, frame.height * aspect),
@@ -449,7 +473,33 @@ export function Scan({
                         />
                       );
                     })}
+                  {stage === "review" && (
+                    <View style={{ position: "absolute", bottom: 6, right: 6 }}>
+                      <Tap
+                        label="Inspect photo"
+                        onPress={() => setInspect(true)}
+                        style={{
+                          backgroundColor: c.surfaceRaised,
+                          borderRadius: 24,
+                          paddingHorizontal: 14,
+                        }}
+                      >
+                        <Row style={{ gap: 6 }}>
+                          <Magnify size={18} color={c.text} />
+                          <T kind="label">Inspect</T>
+                        </Row>
+                      </Tap>
+                    </View>
+                  )}
                 </View>
+                {inspect && (
+                  <InspectPhoto
+                    photo={photo}
+                    aspect={aspect}
+                    close={() => setInspect(false)}
+                  />
+                )}
+
                 {stage === "upload" ? (
                   <View style={{ gap: 8 }}>
                     <T>{message}</T>
@@ -468,7 +518,7 @@ export function Scan({
                   </View>
                 ) : (
                   <>
-                    <T>
+                    <T kind="label">
                       {items.length
                         ? items.length +
                           " found · " +
@@ -480,68 +530,156 @@ export function Scan({
                       pointerEvents={busy ? "none" : "auto"}
                       contentContainerStyle={{ gap: 8 }}
                     >
-                      {items.map((item, index) => (
-                        <Detection index={index} key={item.id}>
-                          <Card style={{ paddingVertical: 4 }}>
-                            <Row>
-                              <View style={{ flex: 1 }}>
+                      {items.map((item, index) => {
+                        const reason = reviewHint(item);
+                        const suggestion = item.suggestedExpiry;
+                        return (
+                          <Detection index={index} key={item.id}>
+                            <Card
+                              style={{
+                                paddingHorizontal: 12,
+                                paddingVertical: 8,
+                                gap: 4,
+                                borderWidth: 1,
+                                borderColor: item.selected
+                                  ? c.primary
+                                  : c.border,
+                              }}
+                            >
+                              <Row style={{ gap: 0 }}>
+                                <View style={{ flex: 1 }}>
+                                  <Tap
+                                    label={
+                                      item.name +
+                                      ", " +
+                                      reviewDetails(item) +
+                                      (reason ? ", " + reason : "")
+                                    }
+                                    selected={item.selected}
+                                    onPress={() =>
+                                      patchItem(item, {
+                                        selected: !item.selected,
+                                      })
+                                    }
+                                  >
+                                    <Row style={{ gap: 10 }}>
+                                      <View
+                                        style={{
+                                          width: 24,
+                                          height: 24,
+                                          borderRadius: 12,
+                                          borderWidth: 1.5,
+                                          justifyContent: "center",
+                                          alignItems: "center",
+                                          borderColor: item.selected
+                                            ? c.primary
+                                            : c.textSecondary,
+                                          backgroundColor: item.selected
+                                            ? c.primary
+                                            : c.surface,
+                                        }}
+                                      >
+                                        {item.selected && (
+                                          <Check
+                                            color={c.onPrimary}
+                                            size={17}
+                                            strokeWidth={3}
+                                          />
+                                        )}
+                                      </View>
+                                      <View style={{ flex: 1, gap: 2 }}>
+                                        <T kind="label">{item.name}</T>
+                                        <T muted kind="caption">
+                                          {reviewDetails(item)}
+                                        </T>
+                                      </View>
+                                    </Row>
+                                  </Tap>
+                                </View>
                                 <Tap
-                                  label={item.name + ", " + reviewDetails(item)}
-                                  selected={item.selected}
-                                  onPress={() =>
-                                    update(
-                                      items.map((i) =>
-                                        i === item
-                                          ? { ...i, selected: !i.selected }
-                                          : i,
-                                      ),
-                                    )
-                                  }
+                                  label={"Edit " + item.name}
+                                  onPress={() => setEdit(index)}
+                                  style={{ alignItems: "center" }}
                                 >
-                                  <Row>
-                                    <View
+                                  <Pencil size={19} color={c.text} />
+                                </Tap>
+                                <Tap
+                                  label={"Remove " + item.name}
+                                  onPress={() =>
+                                    update(items.filter((i) => i !== item))
+                                  }
+                                  style={{ alignItems: "center" }}
+                                >
+                                  <Trash2 size={19} color={c.textSecondary} />
+                                </Tap>
+                              </Row>
+                              {!!reason && !item.selected && (
+                                <Row style={{ gap: 6, paddingVertical: 4 }}>
+                                  <CircleHelp
+                                    size={16}
+                                    color={c.textSecondary}
+                                  />
+                                  <T kind="caption" muted style={{ flex: 1 }}>
+                                    {reason}
+                                  </T>
+                                </Row>
+                              )}
+                              {!!suggestion && (
+                                <View
+                                  style={{
+                                    backgroundColor: c.bg,
+                                    borderRadius: 14,
+                                    padding: 10,
+                                    gap: 4,
+                                  }}
+                                >
+                                  <T kind="caption">
+                                    {item.expiresAt
+                                      ? "Date confirmed"
+                                      : "Check the printed date"}
+                                    {item.expiryText
+                                      ? " · " + item.expiryText
+                                      : ""}
+                                  </T>
+                                  <Tap
+                                    label={
+                                      (item.expiresAt
+                                        ? "Clear date for "
+                                        : "Use " + suggestion + " for ") +
+                                      item.name
+                                    }
+                                    style={{
+                                      backgroundColor: c.tab.pillBg,
+                                      borderRadius: 24,
+                                      alignItems: "center",
+                                      paddingHorizontal: 8,
+                                    }}
+                                    onPress={() =>
+                                      patchItem(item, {
+                                        expiresAt: item.expiresAt
+                                          ? null
+                                          : suggestion,
+                                      })
+                                    }
+                                  >
+                                    <T
+                                      kind="label"
                                       style={{
-                                        width: 24,
-                                        height: 24,
-                                        borderRadius: 12,
-                                        borderWidth: 1,
-                                        borderColor: c.primary,
-                                        backgroundColor: item.selected
-                                          ? c.primary
-                                          : c.surface,
+                                        color: c.tab.pillFg,
+                                        textAlign: "center",
                                       }}
                                     >
-                                      {item.selected && (
-                                        <Check color={c.onPrimary} size={20} />
-                                      )}
-                                    </View>
-                                    <View style={{ flex: 1 }}>
-                                      <T>{item.name}</T>
-                                      <T muted kind="caption">
-                                        {reviewDetails(item)}
-                                      </T>
-                                    </View>
-                                  </Row>
-                                </Tap>
-                              </View>
-                              <Tap
-                                label={"Edit " + item.name}
-                                onPress={() => setEdit(index)}
-                              >
-                                <Pencil size={20} color={c.text} />
-                              </Tap>
-                              <Tap
-                                label={"Remove " + item.name}
-                                onPress={() =>
-                                  update(items.filter((i) => i !== item))
-                                }
-                              >
-                                <Trash2 size={20} color={c.textSecondary} />
-                              </Tap>
-                            </Row>
-                          </Card>
-                        </Detection>
-                      ))}
+                                      {item.expiresAt
+                                        ? "Clear date"
+                                        : "Use " + suggestion}
+                                    </T>
+                                  </Tap>
+                                </View>
+                              )}
+                            </Card>
+                          </Detection>
+                        );
+                      })}
                       <Button
                         variant="secondary"
                         onPress={() => setEdit(items.length)}
@@ -554,7 +692,10 @@ export function Scan({
                     </ScrollView>
                     {!!selected.length && (
                       <Button busy={busy} onPress={() => void confirm()}>
-                        Confirm and save
+                        {"Add " +
+                          selected.length +
+                          (selected.length === 1 ? " item" : " items") +
+                          " to pantry"}
                       </Button>
                     )}
                     {edit !== null && (
@@ -568,6 +709,12 @@ export function Scan({
                             ...i,
                             selected: true,
                             box: items[edit]?.box,
+                            ...(i.name === items[edit]?.name && !i.expiresAt
+                              ? {
+                                  suggestedExpiry: items[edit].suggestedExpiry,
+                                  expiryText: items[edit].expiryText,
+                                }
+                              : {}),
                           };
                           update(draft);
                         }}
