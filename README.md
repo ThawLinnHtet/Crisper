@@ -90,8 +90,23 @@ For optional server-side restrictions, configure Neon email verification first. 
 
 Set `CRISPER_INVITED_EMAILS` on the API to the comma-separated addresses, including the owner's address, and redeploy. Keep the list outside Git. An unset variable keeps normal access. An explicitly empty value denies everyone. Switching into private mode requires a fresh sign-in. Remove an address from both Firebase and the API list to stop future downloads and API requests. Previously downloaded files and offline pantry data remain on the device.
 
+## Android preview updates
+
+Install the signed 1.0.4 APK (version code 5) or a later compatible build from Firebase App Distribution. Earlier APKs cannot receive EAS Update. A cold start checks for compatible updates in the background and immediately opens the cached or embedded version. After downloading an update, close and reopen the app. The first update adds **Profile → App updates** for manual checks and displays the first eight characters of the installed update ID on the preview sign-in screen.
+
+To release a tested JavaScript, styling or asset change, run these commands from the repository root with the Crisper Expo account signed in. The second command publishes to Android testers on the `preview` channel.
+
+```sh
+npm run typecheck -w @crisper/mobile
+npm run update:preview -w @crisper/mobile -- --message "Describe the change"
+```
+
+- Keep Expo's project-scoped `preview` environment aligned with [the build profile](apps/mobile/eas.json). This includes `EXPO_PUBLIC_API_URL=https://crisper-api.onrender.com/v1` and `EXPO_PUBLIC_DISABLE_PUSH=1`. Public variables are visible to clients. Keep credentials on the server.
+- The runtime follows `expo.version`. Keep it unchanged for compatible updates. For native dependencies, Expo SDK upgrades, permissions or native configuration changes, bump the app version and Android version code, then build and distribute another signed APK.
+- Verify the new update ID on a preview device. If a release fails, republish a known-good update for the same runtime or roll back to the embedded version in Expo. Firebase manages APK invitations. Anyone with a compatible installed build may receive channel updates.
+
 ## Verification and release status
 
 Run `npm run build`, `npm run typecheck`, `npm test`, and `npm run bundle -w @crisper/mobile`. Integration tests require the migrated, seeded local database and local/demo settings. CI creates an isolated PostgreSQL service. The managed Auth test signs fixtures with a temporary local issuer.
 
-This is a development build. A live API check used a disposable Neon account to verify sign-up, sign-in, refresh and account deletion. Groq identified tomatoes in a synthetic image, and confirming the scan saved the result to the pantry. Native device sign-in, recognition accuracy on real fridge photos, optional R2 storage, device notifications and physical-device performance still need verification. Android export produces a JavaScript bundle. A signed APK and demo video are pending.
+A signed Android preview is available through Firebase App Distribution. A live API check used a disposable Neon account to verify sign-up, sign-in, refresh and account deletion. Groq identified tomatoes in a synthetic image, and confirming the scan saved the result to the pantry. Physical device sign-in, recognition accuracy on real fridge photos, optional R2 storage, device notifications and physical-device performance still need verification. The demo video is pending.

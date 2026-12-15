@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { Alert, Platform, Switch, View } from "react-native";
 import { notifications } from "./notifications";
+import * as Updates from "expo-updates";
+import { AppUpdates } from "./AppUpdates";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import Storage from "@react-native-async-storage/async-storage";
@@ -193,6 +195,7 @@ export function Profile({
         Recipe tags don’t guarantee allergy safety.
       </T>
       <Filters user={user} />
+      {Updates.isEnabled && <AppUpdates />}
       {__DEV__ && (
         <Button variant="secondary" onPress={() => setGallery(true)}>
           Component gallery

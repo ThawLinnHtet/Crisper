@@ -14,6 +14,7 @@ import {
   useColors,
 } from "@crisper/ui";
 import { api, signIn } from "./api";
+import { PreviewVersion } from "./AppUpdates";
 const pages = [
   ["Meet Crisper", "Snap a photo of your fridge and check what we found."],
   [
@@ -180,6 +181,7 @@ export function Welcome({
               Demo mode uses sample scan results.
             </T>
           )}
+          <PreviewVersion />
         </>
       )}
     </KeyboardAwareScrollView>
