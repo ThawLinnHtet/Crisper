@@ -1,0 +1,143 @@
+import { z } from "zod";
+import { detection, normalize } from "./domain";
+
+type Reading = z.infer<typeof detection>;
+const months = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+function printedDate(label?: string) {
+  const raw = label?.match(
+    /^(?:exp(?:iry|iration)?(?: date)?|use[ -]by)\s*[:.]?\s*(.+)$/i,
+  )?.[1];
+  if (!raw) return;
+  const iso = raw.match(/^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})$/);
+  const numeric = raw.match(/^(\d{1,2})([-/.])(\d{1,2})\2(\d{4})$/);
+  const named = raw.match(/^(\d{1,2})[ -]([a-z]{3})[ -](\d{4})$/i);
+  let year: string, month: number, day: number;
+  if (iso) {
+    year = iso[1];
+    month = Number(iso[3]);
+    day = Number(iso[4]);
+  } else if (named) {
+    year = named[3];
+    month = months.indexOf(named[2].toLowerCase()) + 1;
+    day = Number(named[1]);
+  } else if (numeric) {
+    const a = Number(numeric[1]),
+      b = Number(numeric[3]);
+    // A short number in both positions could be either day or month.
+    if (a <= 12 && b <= 12) return;
+    year = numeric[4];
+    month = Math.min(a, b);
+    day = Math.max(a, b);
+  } else return;
+  const two = (n: number) => String(n).padStart(2, "0");
+  return z.iso.date().safeParse([year, two(month), two(day)].join("-")).data;
+}
+
+function amount({
+  quantity,
+  unit,
+  sizeLabel,
+}: Reading): Pick<Reading, "quantity" | "unit"> {
+  // A printed net weight describes one package. Never multiply by a guessed count.
+  const size = sizeLabel?.match(
+    /^(\d{1,5}(?:\.\d{1,3})?)\s*(g|kg|ml|l|oz|lb)$/i,
+  );
+  if (
+    size &&
+    (quantity === undefined || quantity === 1) &&
+    Number(size[1]) > 0
+  ) {
+    const unit = size[2].toLowerCase();
+    return { quantity: Number(size[1]), unit: unit === "l" ? "L" : unit };
+  }
+  if (unit && /^(?:units?|pcs?|pieces?|items?)$/i.test(unit)) unit = undefined;
+  if (
+    !quantity ||
+    quantity > 100 ||
+    (unit &&
+      !/^(?:pieces?|pcs?|items?|bottles?|jars?|cans?|bags?|boxes|box|packs?|cartons?|bunch(?:es)?|cups?|tubs?)$/i.test(
+        unit,
+      ))
+  )
+    return {};
+  return { quantity, ...(unit ? { unit: unit.toLowerCase() } : {}) };
+}
+
+// Two names covering nearly the same area are alternatives, not two confident picks.
+function overlaps(a: Reading["box"], b: Reading["box"]) {
+  if (!a || !b) return false;
+  const area = ([l, t, r, d]: number[]) => (r - l) * (d - t);
+  const intersection =
+    Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) *
+    Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  return intersection / (area(a) + area(b) - intersection) >= 0.75;
+}
+
+export function reviewItems(items: Reading[]) {
+  const groups = new Map<string, Reading[]>();
+  for (const item of items) {
+    const key = normalize(item.name);
+    if (
+      /^(?:(?:unknown|unidentified|unidentifiable)\b.*|(?:other|food|item|grocery|bottle|jar|container|package|bag|box|can|carton)(?: item)?)$/.test(
+        key,
+      )
+    )
+      continue;
+    const group = groups.get(key) ?? [];
+    group.push(item);
+    groups.set(key, group);
+  }
+  const matches = Array.from(groups.values(), (group) => {
+    const best = group.reduce((a, b) => (a.confidence >= b.confidence ? a : b));
+    const count = amount(best);
+    const conflict = group.some((i) => {
+      const other = amount(i);
+      return other.quantity !== count.quantity || other.unit !== count.unit;
+    });
+    return { best, multiple: group.length > 1, conflict, count };
+  });
+  return matches.map(({ best, multiple, conflict, count }) => {
+    const { expiryLabel, sizeLabel, basis, quantity, unit, ...item } = best;
+    const overlap = matches.some(
+      ({ best: other }) => other !== best && overlaps(item.box, other.box),
+    );
+    const reason = overlap
+      ? "overlap"
+      : conflict
+        ? "count"
+        : multiple
+          ? "duplicate"
+          : basis === "uncertain" || item.confidence < 0.8
+            ? "uncertain"
+            : sizeLabel && count.unit && /^(g|kg|ml|L|oz|lb)$/.test(count.unit)
+              ? "size"
+              : basis === "label"
+                ? "label"
+                : undefined;
+    const date = !multiple && !overlap && printedDate(expiryLabel);
+    return {
+      ...item,
+      ...(!multiple && !overlap ? count : {}),
+      ...(reason ? { needsReview: true, reviewReason: reason } : {}),
+      ...(date ? { suggestedExpiry: date, expiryText: expiryLabel } : {}),
+    };
+  });
+}
+const detections = z.array(z.unknown()).max(24);
+export function parseDetections(content: string, requireBasis = false) {
+  // Groq can return a top-level array even in JSON object mode.
+  const data: unknown = JSON.parse(content);
+  const rows = Array.isArray(data)
+    ? detections.parse(data)
+    : z.object({ items: detections }).parse(data).items;
+  const valid = rows.flatMap((row) => {
+    const parsed = detection.safeParse(row);
+    if (!parsed.success) return [];
+    const item = parsed.data;
+    if (requireBasis && !item.basis) item.basis = "uncertain";
+    return [item];
+  });
+  // Retry an invalid response, but retain usable rows from a partial one.
+  if (rows.length && !valid.length) throw new Error("Invalid scan results");
+  return reviewItems(valid);
+}

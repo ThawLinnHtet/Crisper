@@ -44,6 +44,13 @@ export const draft = z.object({
   expiresAt: z.iso.date().nullish(),
 });
 export const detection = draft.omit({ expiresAt: true }).extend({
+  category: label.optional().catch(undefined),
+  basis: z
+    .enum(["visible", "label", "uncertain"])
+    .optional()
+    .catch("uncertain"),
+  sizeLabel: label.optional().catch(undefined),
+  unit: label.optional().catch(undefined),
   confidence: z.number().min(0).max(1),
   quantity: z.number().int().positive().max(100000).optional().catch(undefined),
   expiryLabel: label.optional().catch(undefined),
