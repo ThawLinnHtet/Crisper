@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ConflictException,
   Delete,
   Get,
   Param,
@@ -12,7 +13,8 @@ import {
 import { z } from "zod";
 import { db, Signed } from "./auth";
 
-import { dateAt, draft, id, prepare } from "./domain";
+import { summarize } from "./insights";
+import { after, dateAt, draft, id, prepare } from "./domain";
 @Controller("pantry")
 export class Pantry {
   @Get() async list(
@@ -31,6 +33,34 @@ export class Pantry {
     return nullableDates === "true"
       ? items
       : items.map((i) => ({ ...i, expiresAt: i.expiresAt ?? "" }));
+  }
+  @Get("insights") async insights(@Req() { user }: Signed) {
+    const today = dateAt(user.timezone),
+      userId = user.id;
+    const [rows, lifetimeUsed, undated] = await db.$transaction([
+      db.item.findMany({
+        where: {
+          userId,
+          status: { in: ["USED", "DISCARDED"] },
+          resolvedOn: { gte: after(today, -59), lte: today },
+        },
+        select: { status: true, normalizedName: true, resolvedOn: true },
+      }),
+      db.item.count({ where: { userId, status: "USED" } }),
+      db.item.count({
+        where: {
+          userId,
+          status: { in: ["USED", "DISCARDED"] },
+          resolvedOn: null,
+        },
+      }),
+    ]);
+    return {
+      week: summarize(rows, today, 7),
+      month: summarize(rows, today, 30),
+      lifetimeUsed,
+      undated,
+    };
   }
   @Post() async add(@Req() { user }: Signed, @Body() data: unknown) {
     const input = draft.extend({ id: id.optional() }).parse(data);
@@ -51,7 +81,11 @@ export class Pantry {
     @Param("id") key: string,
     @Body() data: unknown,
   ) {
-    const where = { userId: user.id, id: id.parse(key) };
+    const where = {
+      userId: user.id,
+      id: id.parse(key),
+      status: "ACTIVE" as const,
+    };
     const item = await db.item.findUniqueOrThrow({ where });
     const merged = draft.parse({ ...item, ...draft.partial().parse(data) });
     return db.item.update({
@@ -59,14 +93,28 @@ export class Pantry {
       data: prepare(merged, dateAt(user.timezone, item.addedAt)),
     });
   }
-  @Post(":id/use") use(
+  @Post(":id/use") async use(
     @Req() { user }: Signed,
     @Param("id") key: string,
-    @Body("status") status: string,
+    @Body("status") raw: string,
+    @Body("resolvedOn") recorded?: string,
   ) {
-    return db.item.update({
-      where: { id: id.parse(key), userId: user.id },
-      data: { status: z.enum(["USED", "DISCARDED"]).parse(status) },
+    const where = { id: id.parse(key), userId: user.id };
+    const status = z.enum(["USED", "DISCARDED"]).parse(raw);
+    const today = dateAt(user.timezone);
+    const day = z.iso.date().optional().parse(recorded);
+    const resolvedOn = day && day < today ? day : today;
+    return db.$transaction(async (tx) => {
+      await tx.item.updateMany({
+        where: { ...where, status: "ACTIVE" },
+        data: { status, resolvedOn },
+      });
+      const item = await tx.item.findUniqueOrThrow({ where });
+      if (item.status !== status)
+        throw new ConflictException(
+          "This item was already marked differently.",
+        );
+      return item;
     });
   }
   @Delete(":id") remove(@Req() { user }: Signed, @Param("id") key: string) {

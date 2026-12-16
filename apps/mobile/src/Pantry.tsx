@@ -1,3 +1,4 @@
+import { Insights } from "./Insights";
 import React, { useState } from "react";
 import { Alert, View } from "react-native";
 import { Camera, Plus, ChevronRight } from "lucide-react-native";
@@ -248,25 +249,30 @@ export function Pantry({
         </Tap>
       </Row>
       {ready && (
-        <Tap label="Refresh pantry" onPress={() => void sync()}>
-          <T kind="caption" muted>
-            {syncing
-              ? "Syncing…"
-              : offline
-                ? "Offline · Retrying automatically"
-                : issues.length
-                  ? "Check pending changes"
-                  : last
-                    ? "Synced " + last
-                    : "Tap to sync"}
-            {writes.length ? " · " + writes.length + " pending" : ""}
-          </T>
-          {offline && last && (
-            <T muted kind="caption">
-              Last synced {last}
-            </T>
-          )}
-        </Tap>
+        <Row style={{ justifyContent: "space-between", gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <Tap label="Refresh pantry" onPress={() => void sync()}>
+              <T kind="caption" muted>
+                {syncing
+                  ? "Syncing…"
+                  : offline
+                    ? "Offline · Retrying automatically"
+                    : issues.length
+                      ? "Check pending changes"
+                      : last
+                        ? "Synced " + last
+                        : "Tap to sync"}
+                {writes.length ? " · " + writes.length + " pending" : ""}
+              </T>
+              {offline && last && (
+                <T muted kind="caption">
+                  Last synced {last}
+                </T>
+              )}
+            </Tap>
+          </View>
+          <Insights />
+        </Row>
       )}
       {issues.map((w) => {
         const key = itemKey(w);

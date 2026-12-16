@@ -101,7 +101,7 @@ export class Recipes {
           { expiresAt: { gte: dateAt(req.user.timezone) } },
         ],
       },
-      data: { status: "USED" },
+      data: { status: "USED", resolvedOn: dateAt(req.user.timezone) },
     });
   }
 }

@@ -59,6 +59,7 @@ model Item {
   expiresAt      String?
   shelfLifeDays  Int?
   status         Status   @default(ACTIVE)
+  resolvedOn     String?
   scanId         String?
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 

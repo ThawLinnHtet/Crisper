@@ -129,8 +129,10 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [offline, syncing, owner, user?.id]);
   useEffect(() => {
-    if (!writes.length)
+    if (!writes.length) {
       void client.invalidateQueries({ queryKey: ["recipes"] });
+      void client.invalidateQueries({ queryKey: ["insights"] });
+    }
   }, [items, writes]);
   function navigate(next: Page) {
     if (next === "Scan") {

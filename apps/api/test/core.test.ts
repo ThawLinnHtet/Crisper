@@ -249,6 +249,30 @@ test(
           r.tags.includes("Vegan"),
         ),
       );
+      const yesterday = after(today, -1);
+      await post("pantry/" + spinach.id + "/use", {
+        status: "DISCARDED",
+        resolvedOn: yesterday,
+      });
+      const replay = await post("pantry/" + spinach.id + "/use", {
+        status: "DISCARDED",
+      });
+      assert.equal(replay.body.resolvedOn, yesterday);
+      await client
+        .post("/v1/pantry/" + spinach.id + "/use")
+        .set(auth)
+        .send({ status: "USED" })
+        .expect(409);
+      const insights = (await get("pantry/insights")).body;
+      assert.equal(insights.week.used, 2);
+      assert.equal(insights.week.discarded, 1);
+      assert.equal(insights.week.history[5].discarded, 1);
+      const isolated = await client
+        .get("/v1/pantry/insights")
+        .set("Authorization", "Bearer " + other.access)
+        .expect(200);
+      assert.equal(isolated.body.lifetimeUsed, 0);
+      assert.equal(isolated.body.month.discarded, 0);
       await client.post("/v1/internal/jobs/expiry-check").expect(401);
       await post("auth/logout", { refresh: original.refresh });
       await client.delete("/v1/me").set(auth).expect(200);

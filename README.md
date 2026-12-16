@@ -90,6 +90,12 @@ For optional server-side restrictions, configure Neon email verification first. 
 
 Set `CRISPER_INVITED_EMAILS` on the API to the comma-separated addresses, including the owner's address, and redeploy. Keep the list outside Git. An unset variable keeps normal access. An explicitly empty value denies everyone. Switching into private mode requires a fresh sign-in. Remove an address from both Firebase and the API list to stop future downloads and API requests. Previously downloaded files and offline pantry data remain on the device.
 
+## Pantry, recipes and insights
+
+- The pantry keeps pending changes on the device for the signed-in account. It retries on reconnect, when the app returns to the foreground and with increasing delays while the app is active. A rejected entry can be retried or restored from the server. Other entries keep syncing.
+- Recipe collections use your last synced ingredients and dietary preferences. **Cook now** matches names and assumes the usual staples. Check quantities before cooking. **Almost ready** needs one or two more ingredients. Saved recipes influence ranking. Choose a swap in recipe details to leave a missing ingredient off the shopping list and include the replacement in the cooking checklist.
+- Open **Pantry → Insights** to compare the last 7 or 30 days with the preceding period. Tap a bar for totals. Each pantry entry marked used or discarded counts once. Deletions and active items are excluded. Used entries from before migration `0003_pantry_outcomes` count toward lifetime milestones only. Apply this migration before deploying the updated API.
+
 ## Android preview updates
 
 Install the signed 1.0.4 APK (version code 5) or a later compatible build from Firebase App Distribution. Earlier APKs cannot receive EAS Update. A cold start checks for compatible updates in the background and immediately opens the cached or embedded version. After downloading an update, close and reopen the app. The first update adds **Profile → App updates** for manual checks and displays the first eight characters of the installed update ID on the preview sign-in screen.
