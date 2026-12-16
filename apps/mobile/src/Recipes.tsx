@@ -32,7 +32,7 @@ import {
   springs,
 } from "@crisper/ui";
 import { api, profile, Profile, Recipe, report, today } from "./api";
-import { sync } from "./pantryStore";
+import { pantry, sync } from "./pantryStore";
 export const toggle = (values: string[], item: string) =>
   values.includes(item) ? values.filter((v) => v !== item) : [...values, item];
 export function Filters({ user }: { user: Profile }) {
@@ -82,9 +82,13 @@ export function Detail({
   const { notify, pulse } = useMotion();
   const { refresh, save } = useRecipeActions();
   const [cooking, setCooking] = useState(false),
+    [choices, setChoices] = useState<string[]>([]),
     [used, setUsed] = useState(r.have.map((i) => i.id)),
     [busy, setBusy] = useState(false);
   const client = useQueryClient();
+  const chosen = (r.swaps ?? []).filter((s) => choices.includes(s.item.id));
+  const have = [...r.have, ...chosen.map((s) => s.item)];
+  const need = r.need.filter((n) => !chosen.some((s) => s.missing === n));
   async function act(fn: () => Promise<void>) {
     setBusy(true);
     try {
@@ -106,7 +110,7 @@ export function Detail({
       {cooking ? (
         <>
           <T muted>Choose the pantry entries to mark as used.</T>
-          {r.have.map((i) => (
+          {have.map((i) => (
             <Chip
               key={i.id}
               name={i.name}
@@ -136,19 +140,37 @@ export function Detail({
           <T muted>
             {r.timeMinutes} min · Serves {r.servings} ·{" "}
             {Math.round(r.coverage * 100)}% match
+            {chosen.length ? " before swaps" : ""}
           </T>
           <T kind="heading">You have</T>
-          <T>{r.have.map((i) => i.name).join(", ") || "No matches yet"}</T>
+          <T>{have.map((i) => i.name).join(", ") || "No matches yet"}</T>
+          {!!r.swaps?.length && (
+            <Card style={{ gap: 4 }}>
+              <T kind="heading">Try a pantry swap</T>
+              <T muted kind="caption">
+                Choose a replacement to use in the recipe and leave the original
+                off your shopping list.
+              </T>
+              {r.swaps.map(({ missing, item }) => (
+                <Chip
+                  key={missing}
+                  name={item.name + " instead of " + missing}
+                  active={choices.includes(item.id)}
+                  onPress={() => setChoices(toggle(choices, item.id))}
+                />
+              ))}
+            </Card>
+          )}
           <T kind="heading">You need</T>
-          <T>{r.need.join(", ") || "You have everything"}</T>
-          {!!r.need.length && (
+          <T>{need.join(", ") || "You have everything"}</T>
+          {!!need.length && (
             <Button
               variant="secondary"
               busy={busy}
               onPress={() =>
                 act(async () => {
                   await api("/shopping", "POST", {
-                    names: r.need,
+                    names: need,
                     recipeId: r.id,
                   });
                   await client.invalidateQueries({ queryKey: ["shopping"] });
@@ -171,10 +193,13 @@ export function Detail({
           <Button
             variant="accent"
             onPress={() => {
-              if (!r.have.length) {
+              if (!have.length) {
                 notify("Enjoy your meal");
                 close();
-              } else setCooking(true);
+              } else {
+                setUsed(have.map((i) => i.id));
+                setCooking(true);
+              }
             }}
           >
             I cooked this
@@ -388,6 +413,16 @@ function Swipe({
                         : "All ingredients on hand"}
                     </T>
                   </Row>
+                  {!!r.swaps?.length && (
+                    <T kind="label">
+                      Swap {r.swaps[0].missing} for {r.swaps[0].item.name}
+                    </T>
+                  )}
+                  {!!r.inspiredBy && !r.saved && (
+                    <T muted kind="caption">
+                      Similar to your saved {r.inspiredBy}
+                    </T>
+                  )}
                   {!!r.expiring.length && (
                     <T>
                       Use up{" "}
@@ -457,39 +492,83 @@ export function Recipes({
   urgent: boolean;
   setUrgent: (v: boolean) => void;
 }) {
-  const [all, setAll] = useState(false),
+  const [mode, setMode] = useState("For you"),
+    pending = pantry((s) => s.writes.length),
     [index, setIndex] = useState(0),
     [detail, setDetail] = useState<{ recipe: Recipe; origin?: Frame }>();
   const query = useQuery({
-    queryKey: ["recipes", user.id, user.preferences, all, urgent, today()],
-    queryFn: () =>
-      api<Recipe[]>(
-        "/recipes/suggestions?showAll=" + all + "&expiringOnly=" + urgent,
-      ),
+    queryKey: ["recipes", user.id, user.preferences, today()],
+    queryFn: () => api<Recipe[]>("/recipes/suggestions?showAll=true"),
   });
-  const list = query.data || [],
+  const recipes = query.data ?? [];
+  const modes: Record<string, Recipe[]> = {
+    "For you": recipes.filter(
+      (r) => r.coverage >= 0.4 || (r.have.length && r.swaps?.length),
+    ),
+    "Cook now": recipes.filter((r) => !r.need.length),
+    "Almost ready": recipes.filter(
+      (r) => r.need.length > 0 && r.need.length <= 2 && r.have.length,
+    ),
+    "Use first": recipes
+      .filter((r) => r.expiring.length)
+      .sort((a, b) => b.expiring.length - a.expiring.length),
+    All: recipes,
+  };
+  const active = urgent ? "Use first" : mode;
+  const list = modes[active],
     r = list[index % list.length];
+  const c = useColors();
+  function choose(name: string) {
+    setUrgent(name === "Use first");
+    setMode(name === "Use first" ? "For you" : name);
+    setIndex(0);
+  }
   return (
     <>
       <T kind="title">Cook what you have</T>
-      <Row style={{ flexWrap: "wrap" }}>
-        <Chip
-          name="Use first"
-          active={urgent}
-          onPress={() => {
-            setUrgent(!urgent);
-            setIndex(0);
-          }}
-        />
-        <Chip
-          name="Show all"
-          active={all}
-          onPress={() => {
-            setAll(!all);
-            setIndex(0);
-          }}
-        />
+      <Row style={{ flexWrap: "wrap", gap: 6, rowGap: 0 }}>
+        {Object.entries(modes).map(([name, rows]) => {
+          const selected = name === active;
+          return (
+            <Tap
+              key={name}
+              label={name + ", " + rows.length + " recipes"}
+              selected={selected}
+              onPress={() => choose(name)}
+            >
+              <View
+                style={{
+                  borderRadius: 20,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  borderWidth: 1,
+                  borderColor: selected ? c.primary : c.border,
+                  backgroundColor: selected ? c.tab.pillBg : c.surface,
+                }}
+              >
+                <T
+                  kind="label"
+                  style={{ color: selected ? c.tab.pillFg : c.text }}
+                >
+                  {name}
+                  {query.data ? " · " + rows.length : ""}
+                </T>
+              </View>
+            </Tap>
+          );
+        })}
       </Row>
+      {!!pending && (
+        <T muted kind="caption">
+          Matches reflect your last synced pantry.
+        </T>
+      )}
+      {active === "Cook now" && (
+        <T muted kind="caption">
+          All ingredients matched by name. Check quantities and any unknown
+          dates.
+        </T>
+      )}
       {query.isLoading ? (
         <Skeleton hero rows={2} />
       ) : query.isError ? (
@@ -498,11 +577,12 @@ export function Recipes({
         <Card>
           <Mascot mood="thinking" />
           <T kind="heading">No matching recipes</T>
-          <T muted>Try more recipes or adjust the filters below.</T>
+          <T muted>
+            Try another collection or adjust your dietary preferences below.
+          </T>
           <Button
             onPress={() => {
-              setAll(true);
-              setUrgent(false);
+              choose("All");
             }}
           >
             Show all recipes

@@ -82,7 +82,30 @@ export const publicUser = ({
   preferences,
 }: User) => ({ id, email, name, timezone, notifyHour, preferences });
 export const staples = new Set(["salt", "pepper", "oil", "water"]);
-export function rank(recipe: Recipe, items: Item[], today: string) {
+// Give direct matches priority. Optional alternatives never increase coverage.
+const alternatives = new Map<string, string[]>();
+for (const group of [
+  ["kale", "spinach"],
+  ["leek", "spring onion", "onion"],
+  ["apple", "pear"],
+  ["strawberry", "blueberry", "raspberry"],
+  ["lemon", "lime"],
+  ["zucchini", "courgette"],
+  ["broccoli", "cauliflower"],
+  ["pumpkin", "butternut squash"],
+]) {
+  for (const name of group)
+    alternatives.set(
+      name,
+      group.filter((other) => other !== name),
+    );
+}
+export function rank(
+  recipe: Recipe,
+  items: Item[],
+  today: string,
+  favorites: Recipe[] = [],
+) {
   const required = recipe.ingredients.filter((n) => !staples.has(normalize(n)));
   const matches = required.map(
     (n) =>
@@ -103,6 +126,35 @@ export function rank(recipe: Recipe, items: Item[], today: string) {
   );
   const have = matches.filter(Boolean);
   const need = required.filter((_, i) => !matches[i]);
+  const taken = new Set(have.map((i) => i.normalizedName));
+  const swaps = need.flatMap((missing) => {
+    const choices = alternatives.get(normalize(missing));
+    if (!choices) return [];
+    const item = items
+      .filter(
+        (i) =>
+          i.status === "ACTIVE" &&
+          (!i.expiresAt || i.expiresAt >= today) &&
+          !taken.has(i.normalizedName) &&
+          choices.includes(i.normalizedName),
+      )
+      .sort(
+        (a, b) =>
+          (a.expiresAt ?? "9999").localeCompare(b.expiresAt ?? "9999") ||
+          a.id.localeCompare(b.id),
+      )[0];
+    if (!item) return [];
+    taken.add(item.normalizedName);
+    return [{ missing, item }];
+  });
+  const related = favorites
+    .filter((saved) => saved.id !== recipe.id)
+    .map((saved) => ({
+      title: saved.title,
+      shared: required.filter((i) => saved.ingredients.includes(i)).length,
+    }))
+    .filter((s) => s.shared > 0)
+    .sort((a, b) => b.shared - a.shared || a.title.localeCompare(b.title))[0];
   const coverage = required.length ? have.length / required.length : 1;
   const remaining = have.map((i) =>
     i.expiresAt ? diff(i.expiresAt, today) : Infinity,
@@ -116,10 +168,16 @@ export function rank(recipe: Recipe, items: Item[], today: string) {
     ...recipe,
     have,
     need,
+    swaps,
+    inspiredBy: related?.title,
     coverage,
     expiring: have.filter((_, i) => remaining[i] <= 3).map((i) => i.name),
     score:
-      0.6 * coverage + 0.3 * urgency - (0.1 * Math.min(need.length, 5)) / 5,
+      0.6 * coverage +
+      0.3 * urgency +
+      Math.min(related?.shared ?? 0, 2) * 0.035 +
+      (0.04 * swaps.length) / (required.length || 1) -
+      (0.1 * Math.min(need.length, 5)) / 5,
   };
 }
 export const sortRanked = (

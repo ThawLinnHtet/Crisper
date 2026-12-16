@@ -225,6 +225,18 @@ test(
       assert.equal((await get("recipes/saved")).body.length, 1);
       await post("shopping", { names: recipe.need });
       assert.equal((await get("shopping")).body[0].name, "tomato");
+      const similar = (await get("recipes/tomato-omelette")).body;
+      assert.equal(similar.inspiredBy, recipe.title);
+      const kaleId = randomUUID();
+      await post("pantry", { id: kaleId, name: "Kale", expiresAt: today });
+      const candidate = (await get("recipes/mushroom-pasta")).body;
+      assert.equal(candidate.swaps.length, 0);
+      const swap = (await get("recipes/kale-omelette")).body;
+      assert.equal(swap.swaps.length, 0);
+      await post("recipes/kale-omelette/cooked", { ids: [kaleId] });
+      const optional = (await get("recipes/kale-omelette")).body;
+      assert.equal(optional.swaps[0].item.id, spinach.id);
+      assert.deepEqual(optional.need, ["kale", "garlic"]);
       await post("recipes/" + recipe.id + "/cooked", { ids: [item.id] });
       assert.equal((await get("pantry")).body.length, 1);
       await client

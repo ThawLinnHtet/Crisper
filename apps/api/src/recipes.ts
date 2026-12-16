@@ -28,10 +28,15 @@ export class Recipes {
       db.recipe.findMany(),
       db.saved.findMany({ where: { userId: user.id } }),
     ]);
+    const savedIds = new Set(saved.map((s) => s.recipeId));
+    const favorites = recipes.filter(
+      (r) =>
+        savedIds.has(r.id) && user.preferences.every((t) => r.tags.includes(t)),
+    );
     return recipes
       .map((r) => ({
-        ...rank(r, items, today),
-        saved: saved.some((s) => s.recipeId === r.id),
+        ...rank(r, items, today, favorites),
+        saved: savedIds.has(r.id),
       }))
       .sort(sortRanked);
   }
@@ -83,7 +88,8 @@ export class Recipes {
   ) {
     const ids = z.array(id).max(50).parse(raw),
       recipe = await this.detail(req, key);
-    if (!ids.every((key) => recipe.have.some((i) => i.id === key)))
+    const eligible = [...recipe.have, ...recipe.swaps.map((s) => s.item)];
+    if (!ids.every((key) => eligible.some((i) => i.id === key)))
       throw new BadRequestException();
     return db.item.updateMany({
       where: {

@@ -35,6 +35,8 @@ export type Recipe = {
   need: string[];
   have: Item[];
   expiring: string[];
+  inspiredBy?: string;
+  swaps?: { missing: string; item: Item }[];
   timeMinutes: number;
   servings: number;
 };
