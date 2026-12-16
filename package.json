@@ -11,7 +11,7 @@
     "db": "npm run db -w @crisper/api",
     "seed": "npm run seed -w @crisper/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm test -w @crisper/api",
+    "test": "npm test -w @crisper/api && node --require tsx/cjs --test apps/mobile/test/pantry.cjs",
     "build": "npm run build -w @crisper/api"
   },
   "devDependencies": {

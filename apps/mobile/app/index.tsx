@@ -39,7 +39,7 @@ import { load, pantry, sync } from "../src/pantryStore";
 export default function Home() {
   const { session, ready } = account(),
     user = session?.user;
-  const { items, writes, owner } = pantry();
+  const { items, writes, owner, offline, syncing } = pantry();
   const system = useColorScheme();
   const [dark, setDark] = useState(system === "dark"),
     [haptics, setHaptics] = useState(true),
@@ -112,6 +112,22 @@ export default function Home() {
       active?.remove();
     };
   }, [user?.id]);
+  const attempts = useRef(0);
+  useEffect(() => {
+    if (!offline || owner !== user?.id) {
+      attempts.current = 0;
+      return;
+    }
+    if (syncing) return;
+    const delay = Math.min(120000, 5000 * 2 ** Math.min(attempts.current, 5));
+    const timer = setTimeout(() => {
+      if (AppState.currentState === "active") {
+        attempts.current++;
+        void sync();
+      }
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [offline, syncing, owner, user?.id]);
   useEffect(() => {
     if (!writes.length)
       void client.invalidateQueries({ queryKey: ["recipes"] });

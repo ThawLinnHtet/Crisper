@@ -22,7 +22,13 @@ import {
   surfaces,
 } from "@crisper/ui";
 import { days, Item, report } from "./api";
-import { changeItem, pantry, sync } from "./pantryStore";
+import {
+  changeItem,
+  pantry,
+  sync,
+  itemKey,
+  resolveChange,
+} from "./pantryStore";
 export function estimate(daysLeft: number) {
   if (!Number.isFinite(daysLeft)) return "Date unknown";
   if (daysLeft < 0) return "Expired " + Math.abs(daysLeft) + "d ago";
@@ -199,7 +205,16 @@ export function Pantry({
   add: (item?: Item) => void;
   scan: () => void;
 }) {
-  const { items, offline, writes, ready } = pantry();
+  const { items, offline, writes, ready, syncedAt, syncing } = pantry();
+  const last = syncedAt
+    ? new Date(syncedAt).toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : "";
+  const issues = writes.filter((w) => w.problem);
   const c = useColors(),
     { reduced } = useMotion();
   const ordered = [...items].sort((a, b) =>
@@ -232,14 +247,70 @@ export function Pantry({
           <Plus color={c.text} />
         </Tap>
       </Row>
-      {(offline || !!writes.length) && (
-        <Tap onPress={() => void sync()}>
-          <T muted>
-            {offline ? "Offline · Tap to retry" : "Syncing"} · {writes.length}{" "}
-            pending
+      {ready && (
+        <Tap label="Refresh pantry" onPress={() => void sync()}>
+          <T kind="caption" muted>
+            {syncing
+              ? "Syncing…"
+              : offline
+                ? "Offline · Retrying automatically"
+                : issues.length
+                  ? "Check pending changes"
+                  : last
+                    ? "Synced " + last
+                    : "Tap to sync"}
+            {writes.length ? " · " + writes.length + " pending" : ""}
           </T>
+          {offline && last && (
+            <T muted kind="caption">
+              Last synced {last}
+            </T>
+          )}
         </Tap>
       )}
+      {issues.map((w) => {
+        const key = itemKey(w);
+        const name =
+          w.name ||
+          w.body?.name ||
+          items.find((i) => i.id === key)?.name ||
+          "Pantry item";
+        return (
+          <Card key={key}>
+            <T kind="label">{name} · Saved on this device</T>
+            <T muted>{w.problem}</T>
+            <Row style={{ flexWrap: "wrap" }}>
+              <Button
+                variant="secondary"
+                onPress={() => resolveChange(key, false).catch(report)}
+              >
+                Retry
+              </Button>
+              <Button
+                variant="ghost"
+                onPress={() =>
+                  Alert.alert(
+                    "Use server version?",
+                    "This discards pending changes for " +
+                      name +
+                      ". If it no longer exists on the server, it will disappear here too.",
+                    [
+                      { text: "Cancel" },
+                      {
+                        text: "Use server version",
+                        style: "destructive",
+                        onPress: () => resolveChange(key, true).catch(report),
+                      },
+                    ],
+                  )
+                }
+              >
+                Use server version
+              </Button>
+            </Row>
+          </Card>
+        );
+      })}
       {!ready ? (
         <Skeleton />
       ) : !items.length ? (
