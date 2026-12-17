@@ -225,6 +225,29 @@ test(
       assert.equal((await get("recipes/saved")).body.length, 1);
       await post("shopping", { names: recipe.need });
       assert.equal((await get("shopping")).body[0].name, "tomato");
+      const tomato = (await get("shopping")).body[0];
+      assert.equal(
+        (await post("shopping", { names: [" Tomatoes ", "tomato"] })).body
+          .count,
+        0,
+      );
+      await client
+        .patch("/v1/shopping/" + tomato.id)
+        .set(auth)
+        .send({ checked: true })
+        .expect(200);
+      await post("shopping", { names: ["Tomatoes"] });
+      assert.equal((await get("shopping")).body[0].checked, false);
+      await Promise.all([
+        post("shopping", { names: ["Carrots", "olive oil"] }),
+        post("shopping", { names: ["carrot", "oil"] }),
+      ]);
+      assert.equal((await get("shopping")).body.length, 4);
+      await client
+        .post("/v1/shopping")
+        .set("Authorization", "Bearer " + other.access)
+        .send({ names: ["Tomatoes"] })
+        .expect(201, { count: 1 });
       const similar = (await get("recipes/tomato-omelette")).body;
       assert.equal(similar.inspiredBy, recipe.title);
       const kaleId = randomUUID();

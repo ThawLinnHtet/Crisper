@@ -96,6 +96,12 @@ Set `CRISPER_INVITED_EMAILS` on the API to the comma-separated addresses, includ
 - Recipe collections use your last synced ingredients and dietary preferences. **Cook now** matches names and assumes the usual staples. Check quantities before cooking. **Almost ready** needs one or two more ingredients. Saved recipes influence ranking. Choose a swap in recipe details to leave a missing ingredient off the shopping list and include the replacement in the cooking checklist.
 - Open **Pantry → Insights** to compare the last 7 or 30 days with the preceding period. Tap a bar for totals. Each pantry entry marked used or discarded counts once. Deletions and active items are excluded. Used entries from before migration `0003_pantry_outcomes` count toward lifetime milestones only. Apply this migration before deploying the updated API.
 
+## Local reminders, barcodes and shopping
+
+- In the signed Android preview, enable **Profile → Expiry reminders** and enter a local 24-hour time. This is a per-device preference. The preview schedules one local alert per eligible day for items expiring in 0–2 days. The nearest 50 alert days are scheduled on the phone. Reopening Crisper updates the schedule after account, pantry or time zone changes. Android may delay delivery. Tap an alert to open **Recipes → Use first**. Remote push remains disabled in this build.
+- **Scan → Barcode** reads EAN-8, EAN-13 and UPC-A or accepts a typed number. The device looks up the code directly in [Open Food Facts](https://world.openfoodfacts.org/) and keeps up to 50 successful results in memory. Review names and pack sizes before saving. Product data © Open Food Facts contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Expiry dates are entered separately.
+- **Saved → Shopping** groups items by aisle, with checked items in the basket. Re-adding a checked item reopens it. Names use a limited set of spelling and plural matches. Existing duplicates are left intact.
+
 ## Android preview updates
 
 Install the signed 1.0.4 APK (version code 5) or a later compatible build from Firebase App Distribution. Earlier APKs cannot receive EAS Update. A cold start checks for compatible updates in the background and immediately opens the cached or embedded version. After downloading an update, close and reopen the app. The first update adds **Profile → App updates** for manual checks and displays the first eight characters of the installed update ID on the preview sign-in screen.

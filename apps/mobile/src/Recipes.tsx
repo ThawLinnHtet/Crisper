@@ -169,12 +169,20 @@ export function Detail({
               busy={busy}
               onPress={() =>
                 act(async () => {
-                  await api("/shopping", "POST", {
-                    names: need,
-                    recipeId: r.id,
-                  });
+                  const added = await api<{ count: number }>(
+                    "/shopping",
+                    "POST",
+                    {
+                      names: need,
+                      recipeId: r.id,
+                    },
+                  );
                   await client.invalidateQueries({ queryKey: ["shopping"] });
-                  notify("Added to shopping list");
+                  notify(
+                    added?.count === 0
+                      ? "Already on your list"
+                      : "Added to shopping list",
+                  );
                 })
               }
             >
