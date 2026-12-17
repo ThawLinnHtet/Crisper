@@ -185,6 +185,10 @@ export async function exitAccount(remove = false) {
     await api("/auth/logout", "POST", { refresh: session.refresh }, false);
   }
   await Storage.removeItem("push");
-  if (remove) await Storage.removeItem("pantry-" + session.user.id);
+  if (remove)
+    await Storage.multiRemove([
+      "pantry-" + session.user.id,
+      "local-reminder-" + session.user.id,
+    ]);
   await remember(null);
 }

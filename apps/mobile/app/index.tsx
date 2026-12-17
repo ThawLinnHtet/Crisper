@@ -10,6 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import NetInfo from "@react-native-community/netinfo";
 import Storage from "@react-native-async-storage/async-storage";
 import type { NotificationResponse } from "expo-notifications";
+import { refreshReminders } from "../src/localReminders";
 import { notifications } from "../src/notifications";
 import {
   MotionProvider,
@@ -57,7 +58,7 @@ export default function Home() {
     [edit, setEdit] = useState<Item | null | undefined>(),
     [busy, setBusy] = useState(false),
     [hidden, hide] = useState(false),
-    [, tick] = useState(today());
+    [calendarDay, tick] = useState(today());
   const client = useQueryClient(),
     scroll = useRef<React.ComponentRef<typeof KeyboardAwareScrollView>>(null),
     last = useRef(0);
@@ -91,12 +92,17 @@ export default function Home() {
     const foreground = AppState.addEventListener("change", (s) => {
       if (s === "active") {
         tick(today());
+        void refreshReminders();
         void sync();
         void client.invalidateQueries();
       }
     });
     function tapped(r: NotificationResponse | null) {
-      if (r?.notification.request.content.data?.expiringOnly) {
+      const data = r?.notification.request.content.data;
+      if (data?.expiringOnly && (!data.owner || data.owner === user?.id)) {
+        setEdit(undefined);
+        setScan(false);
+        scroll.current?.scrollTo({ y: 0, animated: false });
         change("Recipes");
         setUrgent(true);
         hide(false);
@@ -112,6 +118,9 @@ export default function Home() {
       active?.remove();
     };
   }, [user?.id]);
+  useEffect(() => {
+    if (ready && (!user || user.id === owner)) void refreshReminders();
+  }, [ready, user?.id, owner, items, calendarDay]);
   const attempts = useRef(0);
   useEffect(() => {
     if (!offline || owner !== user?.id) {

@@ -1,10 +1,18 @@
 import { isRunningInExpoGo } from "expo";
 import { Platform } from "react-native";
 
-// Crisper uses remote push. Only load its native listeners in a Crisper build.
+// Preview builds use local alarms without registering for remote push.
+export const localOnly = process.env.EXPO_PUBLIC_DISABLE_PUSH === "1";
 export const notifications: typeof import("expo-notifications") | null =
-  Platform.OS === "web" ||
-  isRunningInExpoGo() ||
-  process.env.EXPO_PUBLIC_DISABLE_PUSH === "1"
+  Platform.OS === "web" || isRunningInExpoGo()
     ? null
     : require("expo-notifications");
+
+notifications?.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});

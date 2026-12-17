@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Alert, Platform, Switch, View } from "react-native";
-import { notifications } from "./notifications";
+import { ReminderCard } from "./ReminderCard";
+import { localOnly, notifications } from "./notifications";
 import * as Updates from "expo-updates";
 import { AppUpdates } from "./AppUpdates";
 import Constants from "expo-constants";
@@ -117,55 +118,57 @@ export function Profile({
           Save name
         </Button>
       </Card>
-      <Card>
-        <T kind="heading">Daily reminder</T>
-        <T muted>
-          {user.notifyHour === null
-            ? "Off"
-            : "At " +
-              String(user.notifyHour).padStart(2, "0") +
-              ":00 · " +
-              timezone()}
-        </T>
-        {notifications ? (
-          <>
-            <Field
-              label="Local hour (0–23)"
-              value={hour}
-              keyboardType="number-pad"
-              onChangeText={setHour}
-              maxLength={2}
-            />
+      {localOnly && notifications ? (
+        <ReminderCard owner={user.id} />
+      ) : (
+        <Card>
+          <T kind="heading">Daily reminder</T>
+          <T muted>
+            {!notifications || user.notifyHour === null
+              ? "Off"
+              : "At " +
+                String(user.notifyHour).padStart(2, "0") +
+                ":00 · " +
+                timezone()}
+          </T>
+          {notifications ? (
+            <>
+              <Field
+                label="Local hour (0–23)"
+                value={hour}
+                keyboardType="number-pad"
+                onChangeText={setHour}
+                maxLength={2}
+              />
+              <Button
+                onPress={() =>
+                  /^([01]?\d|2[0-3])$/.test(hour)
+                    ? reminder(Number(hour))
+                        .then(() => notify("Reminders enabled"))
+                        .catch(report)
+                    : Alert.alert("Enter an hour from 0 to 23")
+                }
+              >
+                Enable reminders
+              </Button>
+            </>
+          ) : (
+            <T muted>Push reminders are unavailable in this build.</T>
+          )}
+          {notifications && user.notifyHour !== null && (
             <Button
+              variant="ghost"
               onPress={() =>
-                /^([01]?\d|2[0-3])$/.test(hour)
-                  ? reminder(Number(hour))
-                      .then(() => notify("Reminders enabled"))
-                      .catch(report)
-                  : Alert.alert("Enter an hour from 0 to 23")
+                reminder(null)
+                  .then(() => notify("Reminders off", "info"))
+                  .catch(report)
               }
             >
-              Enable reminders
+              Turn off reminders
             </Button>
-          </>
-        ) : (
-          <T muted>
-            Push reminders are unavailable in this build.
-          </T>
-        )}
-        {user.notifyHour !== null && (
-          <Button
-            variant="ghost"
-            onPress={() =>
-              reminder(null)
-                .then(() => notify("Reminders off", "info"))
-                .catch(report)
-            }
-          >
-            Turn off reminders
-          </Button>
-        )}
-      </Card>
+          )}
+        </Card>
+      )}
       <Card>
         <T kind="heading">Preferences</T>
         <Row style={{ justifyContent: "space-between" }}>
