@@ -41,20 +41,26 @@ export function estimate(daysLeft: number) {
 }
 export function EditItem({
   item,
+  initial,
+  added,
   close,
   review,
   suggestedExpiry,
 }: {
   item?: Item;
+  initial?: Pick<Item, "name" | "quantity" | "unit">;
+  added?: () => void;
   close: () => void;
   review?: (i: Item) => void;
   suggestedExpiry?: string;
 }) {
   const { notify, pulse } = useMotion();
   const [saving, setSaving] = useState(false);
-  const [name, setName] = useState(item?.name || ""),
-    [qty, setQty] = useState(item?.quantity?.toString() || ""),
-    [unit, setUnit] = useState(item?.unit || ""),
+  const [name, setName] = useState(item?.name || initial?.name || ""),
+    [qty, setQty] = useState(
+      (item?.quantity ?? initial?.quantity)?.toString() || "",
+    ),
+    [unit, setUnit] = useState(item?.unit || initial?.unit || ""),
     [category, setCategory] = useState(item?.category || ""),
     [date, setDate] = useState(item?.expiresAt || ""),
     [error, setError] = useState("");
@@ -95,6 +101,7 @@ export function EditItem({
     try {
       await changeItem(next, item ? "edit" : "add");
       close();
+      if (!item) added?.();
       notify(item ? "Changes saved" : next.name + " added to pantry");
     } finally {
       setSaving(false);

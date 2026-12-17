@@ -46,6 +46,7 @@ import {
 } from "@crisper/ui";
 import { api, base, token, Item, report } from "./api";
 import { EditItem } from "./Pantry";
+import { Barcode } from "./Barcode";
 import { InspectPhoto } from "./InspectPhoto";
 import { sync } from "./pantryStore";
 const reasons = {
@@ -115,6 +116,7 @@ export function Scan({
     );
   }
 
+  const [barcode, setBarcode] = useState(false);
   const [stage, set] = useState<
     "camera" | "upload" | "review" | "done" | "error"
   >("camera");
@@ -327,7 +329,11 @@ export function Scan({
           >
             <Row style={{ justifyContent: "space-between" }}>
               <T kind="title" style={{ flexShrink: 1 }}>
-                {stage === "review" ? "Review items" : "Scan my fridge"}
+                {stage === "review"
+                  ? "Review items"
+                  : barcode
+                    ? "Scan a product"
+                    : "Scan my fridge"}
               </T>
               <Tap
                 label="Close scanner"
@@ -337,12 +343,43 @@ export function Scan({
                 <X color={c.text} />
               </Tap>
             </Row>
-            {demo && (
+            {stage === "camera" && (
+              <Row style={{ gap: 8 }}>
+                {["Photo", "Barcode"].map((name, i) => {
+                  const active = barcode === (i === 1);
+                  return (
+                    <View key={name} style={{ flex: 1 }}>
+                      <Tap
+                        label={name}
+                        selected={active}
+                        disabled={busy}
+                        onPress={() => setBarcode(i === 1)}
+                        style={{
+                          alignItems: "center",
+                          borderRadius: 24,
+                          backgroundColor: active ? c.primary : c.surface,
+                        }}
+                      >
+                        <T
+                          kind="label"
+                          style={{ color: active ? c.onPrimary : c.text }}
+                        >
+                          {name}
+                        </T>
+                      </Tap>
+                    </View>
+                  );
+                })}
+              </Row>
+            )}
+            {demo && !barcode && (
               <T kind="label" muted>
                 Demo scan · Uses sample ingredients
               </T>
             )}
-            {stage === "camera" ? (
+            {barcode ? (
+              <Barcode manual={manual} added={() => done([], "Pantry")} />
+            ) : stage === "camera" ? (
               <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 12 }}>
                 {perm?.granted ? (
                   <View
