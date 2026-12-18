@@ -99,6 +99,11 @@ export async function resolveChange(key: string, restore: boolean) {
 }
 
 let running: Promise<void> | undefined;
+// A read that began before a server mutation can return the old pantry.
+export async function syncAfterMutation() {
+  if (running) await running;
+  await sync();
+}
 export function sync(): Promise<void> {
   if (running) return running;
   const { owner } = pantry.getState();

@@ -41,13 +41,16 @@ const order = [
   "Other",
   "In basket",
 ];
+export function aisle(name: string) {
+  return (
+    rules.find(([, pattern]) => pattern.test(name.toLowerCase()))?.[0] ??
+    "Other"
+  );
+}
 export function shoppingGroups(items: Shopping[]) {
   const groups = new Map<string, Shopping[]>();
   for (const item of items) {
-    const name = item.name.toLowerCase();
-    const key = item.checked
-      ? "In basket"
-      : (rules.find(([, pattern]) => pattern.test(name))?.[0] ?? "Other");
+    const key = item.checked ? "In basket" : aisle(item.name);
     const list = groups.get(key) ?? [];
     list.push(item);
     groups.set(key, list);

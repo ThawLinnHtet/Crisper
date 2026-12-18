@@ -1,5 +1,6 @@
 import {
   Body,
+  ConflictException,
   Controller,
   Delete,
   Get,
@@ -11,7 +12,7 @@ import {
 import { z } from "zod";
 import { db, Signed } from "./auth";
 
-import { id, label } from "./domain";
+import { dateAt, draft, id, label, prepare } from "./domain";
 // Limit merging to spelling variants. Recipe aliases such as "oil" and
 // "olive oil" are too broad for a shopping list.
 export function shoppingKey(value: string) {
@@ -67,6 +68,38 @@ export class Shopping {
           data: { checked: false, recipeId: recipeId ?? null },
         });
       return { count: add.length + reopen.length };
+    });
+  }
+  @Post("restock") restock(
+    @Req() { user }: Signed,
+    @Body("items") raw: unknown,
+  ) {
+    const items = z
+      .array(draft.extend({ id, originalName: label }))
+      .min(1)
+      .max(50)
+      .parse(raw);
+    const today = dateAt(user.timezone);
+    return db.$transaction(async (tx) => {
+      // Claim the exact checked rows before creating any batches. A stale or
+      // repeated request rolls the whole operation back.
+      const removed = await tx.shopping.deleteMany({
+        where: {
+          userId: user.id,
+          checked: true,
+          OR: items.map(({ id, originalName }) => ({ id, name: originalName })),
+        },
+      });
+      if (removed.count !== items.length)
+        throw new ConflictException(
+          "Basket changed. Close this review and check the list again.",
+        );
+      return tx.item.createMany({
+        data: items.map(({ id: _id, originalName: _name, ...entry }) => ({
+          ...prepare(entry, today),
+          userId: user.id,
+        })),
+      });
     });
   }
   @Patch(":id") update(

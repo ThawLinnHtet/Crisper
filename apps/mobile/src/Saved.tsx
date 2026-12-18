@@ -20,6 +20,7 @@ import {
 } from "@crisper/ui";
 import { api, Profile, Recipe, report, Shopping, today } from "./api";
 import { shoppingGroups } from "./aisles";
+import { Restock } from "./Restock";
 import { Detail } from "./Recipes";
 function SavedRecipe({
   recipe,
@@ -58,6 +59,7 @@ export function Saved({ user }: { user: Profile }) {
   const c = useColors(),
     { notify, pulse } = useMotion(),
     [listOpen, setListOpen] = useState(false),
+    [review, setReview] = useState(false),
     [selected, setSelected] = useState<{ recipe: Recipe; origin?: Frame }>(),
     [name, setName] = useState("");
   const saved = useQuery({
@@ -181,6 +183,9 @@ export function Saved({ user }: { user: Profile }) {
                   }}
                 />
               </View>
+              {checked > 0 && (
+                <Button onPress={() => setReview(true)}>Add to pantry</Button>
+              )}
             </Card>
           )}
           <Row>
@@ -275,6 +280,7 @@ export function Saved({ user }: { user: Profile }) {
           ))}
         </>
       )}
+      {review && <Restock entries={entries} close={() => setReview(false)} />}
       {selected && (
         <Detail {...selected} close={() => setSelected(undefined)} />
       )}

@@ -296,6 +296,48 @@ test(
         .expect(200);
       assert.equal(isolated.body.lifetimeUsed, 0);
       assert.equal(isolated.body.month.discarded, 0);
+      const basket = (await get("shopping")).body;
+      const check = (id: string) =>
+        client
+          .patch("/v1/shopping/" + id)
+          .set(auth)
+          .send({ checked: true })
+          .expect(200);
+      const items = basket
+        .slice(0, 2)
+        .map(({ id, name }: { id: string; name: string }) => ({
+          id,
+          name,
+          originalName: name,
+        }));
+      await check(items[0].id);
+      const transfer = (token = refreshed.access) =>
+        client
+          .post("/v1/shopping/restock")
+          .set("Authorization", "Bearer " + token)
+          .send({
+            items: [
+              { ...items[0], quantity: 3, unit: "bags", expiresAt: today },
+              items[1],
+            ],
+          });
+      await transfer().expect(409);
+      assert.equal((await get("shopping")).body.length, basket.length);
+      await check(items[1].id);
+      await transfer(other.access).expect(409);
+      const moves = await Promise.all([transfer(), transfer()]);
+      assert.deepEqual(moves.map((r) => r.status).sort(), [201, 409]);
+      const stocked = (await get("pantry?nullableDates=true")).body;
+      assert.equal(stocked.length, 2);
+      assert.equal(
+        stocked.find((i: any) => i.name === items[0].name).quantity,
+        3,
+      );
+      assert.equal(
+        stocked.find((i: any) => i.name === items[1].name).expiresAt,
+        null,
+      );
+      assert.equal((await get("shopping")).body.length, basket.length - 2);
       await client.post("/v1/internal/jobs/expiry-check").expect(401);
       await post("auth/logout", { refresh: original.refresh });
       await client.delete("/v1/me").set(auth).expect(200);
