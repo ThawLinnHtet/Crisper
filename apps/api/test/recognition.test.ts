@@ -1,7 +1,51 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseDetections } from "../src/recognition";
-import { draft } from "../src/domain";
+import { draft, normalize } from "../src/domain";
+
+test("package close-ups preserve original words, Myanmar digits and explicit dates for review", () => {
+  const row = {
+    name: "Milk",
+    labelText: "နို့",
+    confidence: 0.99,
+    basis: "visible",
+    sizeLabel: "Net wt. ၅၀၀ မီလီလီတာ",
+    expiryLabel: "သက်တမ်းကုန်ဆုံးရက် ၂၁/၁၂/၂၀၂၇",
+  };
+  const [item] = parseDetections(JSON.stringify([row]), true, true);
+  assert.equal(item.needsReview, true);
+  assert.equal(item.labelText, row.labelText);
+  assert.equal(item.quantity, 500);
+  assert.equal(item.unit, "ml");
+  assert.equal(item.suggestedExpiry, "2027-12-21");
+  assert.equal(draft.parse(item).expiresAt, undefined);
+  assert.equal(normalize("ကြက်ဥ"), "egg");
+  assert.equal(normalize("ခရမ်းချဉ်သီး"), "tomato");
+  for (const expiryLabel of [
+    "EXP December 21, 2027",
+    "Use by 21 December 2027",
+  ])
+    assert.equal(
+      scan({ ...row, expiryLabel })[0].suggestedExpiry,
+      "2027-12-21",
+    );
+  for (const expiryLabel of [
+    "EXP ၀၁/၀၂/၂၀၂၇",
+    "EXP 21 Deczzz 2027",
+    "MFG ၂၁/၁၂/၂၀၂၇",
+  ])
+    assert.equal(scan({ ...row, expiryLabel })[0].suggestedExpiry, undefined);
+  const ambiguous = parseDetections(
+    JSON.stringify([row, { ...row, name: "Cream" }]),
+    true,
+    true,
+  );
+  for (const result of ambiguous) {
+    assert.ok(result.needsReview);
+    assert.equal(result.suggestedExpiry, undefined);
+    assert.equal(result.quantity, undefined);
+  }
+});
 
 const product = { name: "Milk", confidence: 0.98, basis: "label" };
 const scan = (...rows: object[]) =>

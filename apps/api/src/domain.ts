@@ -13,6 +13,20 @@ export const after = (date: string, days: number) =>
 export const diff = (end: string, start: string) =>
   (Date.parse(end) - Date.parse(start)) / day;
 const aliases: Record<string, string> = {
+  ကြက်ဥ: "egg",
+  ခရမ်းချဉ်သီး: "tomato",
+  အာလူး: "potato",
+  ကြက်သွန်နီ: "onion",
+  ကြက်သွန်ဖြူ: "garlic",
+  နို့: "milk",
+  ငါး: "fish",
+  ချင်း: "ginger",
+  ငရုတ်သီး: "chili",
+  သခွားသီး: "cucumber",
+  ထမင်း: "cooked rice",
+  brinjal: "eggplant",
+  aubergine: "eggplant",
+  "lady's finger": "okra",
   scallion: "spring onion",
   "green onion": "spring onion",
   tomatoes: "tomato",
@@ -50,6 +64,7 @@ export const detection = draft.omit({ expiresAt: true }).extend({
     .optional()
     .catch("uncertain"),
   sizeLabel: label.optional().catch(undefined),
+  labelText: label.optional().catch(undefined),
   unit: label.optional().catch(undefined),
   confidence: z.number().min(0).max(1),
   quantity: z.number().int().positive().max(100000).optional().catch(undefined),

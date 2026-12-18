@@ -64,10 +64,14 @@ type Candidate = Pick<Item, "name" | "quantity" | "unit"> & {
   needsReview?: boolean;
   suggestedExpiry?: string;
   expiryText?: string;
+  labelText?: string;
   reviewReason?: keyof typeof reasons;
 };
 type Found = Item &
-  Pick<Candidate, "box" | "suggestedExpiry" | "expiryText" | "reviewReason"> & {
+  Pick<
+    Candidate,
+    "box" | "suggestedExpiry" | "expiryText" | "reviewReason" | "labelText"
+  > & {
     selected: boolean;
     needsReview?: boolean;
   };
@@ -116,7 +120,9 @@ export function Scan({
     );
   }
 
-  const [barcode, setBarcode] = useState(false);
+  const [mode, setMode] = useState("Photo");
+  const barcode = mode === "Barcode",
+    closeUp = mode === "Label";
   const [stage, set] = useState<
     "camera" | "upload" | "review" | "done" | "error"
   >("camera");
@@ -186,7 +192,9 @@ export function Scan({
             : [],
           { compress, format: SaveFormat.JPEG },
         );
-      let result = await resize(1600, 0.85);
+      let result = closeUp
+        ? await resize(2048, 0.92)
+        : await resize(1600, 0.85);
       let blob = await (await fetch(result.uri)).blob();
       if (blob.size > 5242880) {
         result = await resize(1280, 0.76);
@@ -208,9 +216,10 @@ export function Scan({
         });
         if (!r.ok) throw Error("Upload failed. Try again.");
       } else await api("/scans/image/" + imageKey, "PUT", blob);
-      setMessage("Looking at your shelves…");
+      setMessage(closeUp ? "Reading the package…" : "Looking at your shelves…");
       const { scanId } = await api<{ scanId: string }>("/scans", "POST", {
         imageKey,
+        closeUp,
       });
       setScan(scanId);
       const socket = io(base.replace(/\/v1$/, "") + "/scans", {
@@ -243,7 +252,8 @@ export function Scan({
           if (status.status === "DONE") {
             update(
               status.result.map(({ confidence, ...i }) => {
-                const needsReview = !!i.needsReview || confidence < 0.8;
+                const needsReview =
+                  closeUp || !!i.needsReview || confidence < 0.8;
                 return {
                   ...i,
                   id: randomUUID(),
@@ -333,7 +343,9 @@ export function Scan({
                   ? "Review items"
                   : barcode
                     ? "Scan a product"
-                    : "Scan my fridge"}
+                    : closeUp
+                      ? "Read a label"
+                      : "Scan my fridge"}
               </T>
               <Tap
                 label="Close scanner"
@@ -345,15 +357,15 @@ export function Scan({
             </Row>
             {stage === "camera" && (
               <Row style={{ gap: 8 }}>
-                {["Photo", "Barcode"].map((name, i) => {
-                  const active = barcode === (i === 1);
+                {["Photo", "Label", "Barcode"].map((name) => {
+                  const active = mode === name;
                   return (
                     <View key={name} style={{ flex: 1 }}>
                       <Tap
                         label={name}
                         selected={active}
                         disabled={busy}
-                        onPress={() => setBarcode(i === 1)}
+                        onPress={() => setMode(name)}
                         style={{
                           alignItems: "center",
                           borderRadius: 24,
@@ -418,8 +430,9 @@ export function Scan({
                   </Card>
                 )}
                 <T muted kind="caption">
-                  Scan one shelf at a time. Face labels toward the camera and
-                  keep items apart.
+                  {closeUp
+                    ? "Fill the frame with one package. Keep the product name, net weight and expiry in focus and avoid glare."
+                    : "Scan one shelf at a time. Keep items apart. Try Label for a single package."}
                 </T>
                 <T muted kind="caption">
                   {demo
@@ -626,6 +639,11 @@ export function Scan({
                                       </View>
                                       <View style={{ flex: 1, gap: 2 }}>
                                         <T kind="label">{item.name}</T>
+                                        {!!item.labelText && (
+                                          <T muted kind="caption">
+                                            Label read as “{item.labelText}”
+                                          </T>
+                                        )}
                                         <T muted kind="caption">
                                           {reviewDetails(item)}
                                         </T>

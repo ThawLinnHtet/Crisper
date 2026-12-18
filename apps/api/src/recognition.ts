@@ -2,24 +2,34 @@ import { z } from "zod";
 import { detection, normalize } from "./domain";
 
 type Reading = z.infer<typeof detection>;
-const months = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+const months =
+  "january february march april may june july august september october november december".split(
+    " ",
+  );
+function digits(value?: string) {
+  return value?.replace(/[၀-၉]/g, (digit) =>
+    String(digit.charCodeAt(0) - 0x1040),
+  );
+}
 function printedDate(label?: string) {
-  const raw = label?.match(
-    /^(?:exp(?:iry|iration)?(?: date)?|use[ -]by)\s*[:.]?\s*(.+)$/i,
+  const raw = digits(label)?.match(
+    /^(?:exp(?:iry|iration)?(?: date)?|use[ -]by|သက်တမ်းကုန်ဆုံးရက်|သက်တမ်းကုန်ရက်)\s*[:.]?\s*(.+)$/i,
   )?.[1];
   if (!raw) return;
   const iso = raw.match(/^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})$/);
   const numeric = raw.match(/^(\d{1,2})([-/.])(\d{1,2})\2(\d{4})$/);
-  const named = raw.match(/^(\d{1,2})[ -]([a-z]{3})[ -](\d{4})$/i);
+  const named = raw.match(/^(\d{1,2})[ -]([a-z]+)[ -](\d{4})$/i);
+  const monthFirst = raw.match(/^([a-z]+) (\d{1,2}),? (\d{4})$/i);
   let year: string, month: number, day: number;
   if (iso) {
     year = iso[1];
     month = Number(iso[3]);
     day = Number(iso[4]);
-  } else if (named) {
-    year = named[3];
-    month = months.indexOf(named[2].toLowerCase()) + 1;
-    day = Number(named[1]);
+  } else if (named || monthFirst) {
+    const name = (named ? named[2] : monthFirst![1]).toLowerCase();
+    year = (named ?? monthFirst!)[3];
+    month = months.findIndex((m) => m === name || m.slice(0, 3) === name) + 1;
+    day = Number(named ? named[1] : monthFirst![2]);
   } else if (numeric) {
     const a = Number(numeric[1]),
       b = Number(numeric[3]);
@@ -39,15 +49,21 @@ function amount({
   sizeLabel,
 }: Reading): Pick<Reading, "quantity" | "unit"> {
   // A printed net weight describes one package. Never multiply by a guessed count.
-  const size = sizeLabel?.match(
-    /^(\d{1,5}(?:\.\d{1,3})?)\s*(g|kg|ml|l|oz|lb)$/i,
+  const size = digits(sizeLabel)?.match(
+    /^(?:net(?:\s+(?:wt\.?|weight|volume|contents))?\s*:?\s*)?(\d{1,5}(?:\.\d{1,3})?)\s*(g|kg|ml|l|oz|lb|ဂရမ်|ကီလိုဂရမ်|မီလီလီတာ|လီတာ)$/i,
   );
   if (
     size &&
     (quantity === undefined || quantity === 1) &&
     Number(size[1]) > 0
   ) {
-    const unit = size[2].toLowerCase();
+    const units: Record<string, string> = {
+      ဂရမ်: "g",
+      ကီလိုဂရမ်: "kg",
+      မီလီလီတာ: "ml",
+      လီတာ: "L",
+    };
+    const unit = units[size[2]] ?? size[2].toLowerCase();
     return { quantity: Number(size[1]), unit: unit === "l" ? "L" : unit };
   }
   if (unit && /^(?:units?|pcs?|pieces?|items?)$/i.test(unit)) unit = undefined;
@@ -97,7 +113,15 @@ export function reviewItems(items: Reading[]) {
     return { best, multiple: group.length > 1, conflict, count };
   });
   return matches.map(({ best, multiple, conflict, count }) => {
-    const { expiryLabel, sizeLabel, basis, quantity, unit, ...item } = best;
+    const {
+      expiryLabel,
+      sizeLabel,
+      basis,
+      quantity,
+      unit,
+      labelText,
+      ...item
+    } = best;
     const overlap = matches.some(
       ({ best: other }) => other !== best && overlaps(item.box, other.box),
     );
@@ -111,12 +135,13 @@ export function reviewItems(items: Reading[]) {
             ? "uncertain"
             : sizeLabel && count.unit && /^(g|kg|ml|L|oz|lb)$/.test(count.unit)
               ? "size"
-              : basis === "label"
+              : basis === "label" || labelText || sizeLabel
                 ? "label"
                 : undefined;
     const date = !multiple && !overlap && printedDate(expiryLabel);
     return {
       ...item,
+      ...(!multiple && !overlap && labelText ? { labelText } : {}),
       ...(!multiple && !overlap ? count : {}),
       ...(reason ? { needsReview: true, reviewReason: reason } : {}),
       ...(date ? { suggestedExpiry: date, expiryText: expiryLabel } : {}),
@@ -124,7 +149,11 @@ export function reviewItems(items: Reading[]) {
   });
 }
 const detections = z.array(z.unknown()).max(24);
-export function parseDetections(content: string, requireBasis = false) {
+export function parseDetections(
+  content: string,
+  requireBasis = false,
+  closeUp = false,
+) {
   // Groq can return a top-level array even in JSON object mode.
   const data: unknown = JSON.parse(content);
   const rows = Array.isArray(data)
@@ -134,10 +163,18 @@ export function parseDetections(content: string, requireBasis = false) {
     const parsed = detection.safeParse(row);
     if (!parsed.success) return [];
     const item = parsed.data;
-    if (requireBasis && !item.basis) item.basis = "uncertain";
+    if (closeUp) item.basis = item.labelText ? "label" : "uncertain";
+    else if (requireBasis && !item.basis) item.basis = "uncertain";
     return [item];
   });
   // Retry an invalid response, but retain usable rows from a partial one.
   if (rows.length && !valid.length) throw new Error("Invalid scan results");
+  if (closeUp && valid.length > 1)
+    return reviewItems(
+      valid.map(({ expiryLabel, sizeLabel, quantity, unit, ...i }) => ({
+        ...i,
+        basis: "uncertain",
+      })),
+    );
   return reviewItems(valid);
 }
