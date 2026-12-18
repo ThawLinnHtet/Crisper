@@ -102,6 +102,13 @@ Set `CRISPER_INVITED_EMAILS` on the API to the comma-separated addresses, includ
 - **Scan → Barcode** reads EAN-8, EAN-13 and UPC-A or accepts a typed number. The device looks up the code directly in [Open Food Facts](https://world.openfoodfacts.org/) and keeps up to 50 successful results in memory. Review names and pack sizes before saving. Product data © Open Food Facts contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Expiry dates are entered separately.
 - **Saved → Shopping** groups items by aisle, with checked items in the basket. Re-adding a checked item reopens it. Names use a limited set of spelling and plural matches. Existing duplicates are left intact.
 
+## Restocking, package labels and guided cooking
+
+- In **Saved → Shopping**, check off purchases, tap **Add to pantry**, and review up to 50 entries at once. Tap a name to exclude it or **Edit** to set the quantity, unit and date. Each purchase becomes a separate pantry entry. If the basket changed on another device, refresh the list and review it again.
+- In **Scan → Label**, photograph one package up close. Check the reported product text and net amount against the package. Crisper recognizes Myanmar digits and selected local food names. Ambiguous dates stay blank. Review and select each match before saving. Use **Photo** for a shelf and **Barcode** for a product code.
+- In a recipe, select any swaps before **Start cooking**. Tick off prep ingredients and move through the steps. The in-app timer uses the duration in the instruction when recognized. Otherwise it starts with an adjustable five-minute preset. Keep the current step open for the alert. Changing steps or closing the recipe cancels the timer.
+- **Finish cooking** and **I cooked this** both open the pantry review when ingredients match. Enter how much you used in the displayed unit or deselect an entry to keep it unchanged. Entries without recorded quantities can only be marked used in full. Only completed entries count toward Insights. Restocking and cooking updates require a connection.
+
 ## Android preview updates
 
 Install the signed 1.0.4 APK (version code 5) or a later compatible build from Firebase App Distribution. Earlier APKs cannot receive EAS Update. A cold start checks for compatible updates in the background and immediately opens the cached or embedded version. After downloading an update, close and reopen the app. The first update adds **Profile → App updates** for manual checks and displays the first eight characters of the installed update ID on the preview sign-in screen.

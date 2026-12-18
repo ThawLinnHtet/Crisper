@@ -32,7 +32,8 @@ import {
   springs,
 } from "@crisper/ui";
 import { api, profile, Profile, Recipe, report, today } from "./api";
-import { pantry, sync } from "./pantryStore";
+import { pantry, itemKey, syncAfterMutation } from "./pantryStore";
+import { Guide, Usage } from "./Cooking";
 export const toggle = (values: string[], item: string) =>
   values.includes(item) ? values.filter((v) => v !== item) : [...values, item];
 export function Filters({ user }: { user: Profile }) {
@@ -81,14 +82,20 @@ export function Detail({
 }) {
   const { notify, pulse } = useMotion();
   const { refresh, save } = useRecipeActions();
-  const [cooking, setCooking] = useState(false),
+  const [stage, setStage] = useState<"detail" | "guide" | "usage">("detail"),
     [choices, setChoices] = useState<string[]>([]),
-    [used, setUsed] = useState(r.have.map((i) => i.id)),
     [busy, setBusy] = useState(false);
   const client = useQueryClient();
   const chosen = (r.swaps ?? []).filter((s) => choices.includes(s.item.id));
   const have = [...r.have, ...chosen.map((s) => s.item)];
   const need = r.need.filter((n) => !chosen.some((s) => s.missing === n));
+  function finish() {
+    if (have.length) setStage("usage");
+    else {
+      notify("Enjoy your meal");
+      close();
+    }
+  }
   async function act(fn: () => Promise<void>) {
     setBusy(true);
     try {
@@ -102,39 +109,47 @@ export function Detail({
   }
   return (
     <Sheet
-      title={cooking ? "What did you use?" : r.title}
+      key={stage}
+      title={stage === "usage" ? "What did you use?" : r.title}
       close={close}
       origin={origin}
-      hero={cooking ? undefined : <Dish id={r.id} height={214} />}
+      hero={stage !== "detail" ? undefined : <Dish id={r.id} height={214} />}
     >
-      {cooking ? (
-        <>
-          <T muted>Choose the pantry entries to mark as used.</T>
-          {have.map((i) => (
-            <Chip
-              key={i.id}
-              name={i.name}
-              active={used.includes(i.id)}
-              onPress={() => setUsed(toggle(used, i.id))}
-            />
-          ))}
-          <Button
-            busy={busy}
-            onPress={() =>
-              act(async () => {
-                await api("/recipes/" + r.id + "/cooked", "POST", {
-                  ids: used,
-                });
+      {stage === "guide" ? (
+        <Guide
+          recipe={r}
+          have={have}
+          need={need}
+          finish={finish}
+          back={() => setStage("detail")}
+        />
+      ) : stage === "usage" ? (
+        <Usage
+          have={have}
+          busy={busy}
+          close={close}
+          save={(items) =>
+            void act(async () => {
+              if (
+                pantry
+                  .getState()
+                  .writes.some((w) => items.some((i) => itemKey(w) === i.id))
+              )
+                throw Error(
+                  "Sync pending edits to these ingredients before updating.",
+                );
+              try {
+                await api("/recipes/" + r.id + "/consume", "POST", { items });
                 pulse("medium");
                 notify("Pantry updated");
-                await sync();
-                await refresh();
-              })
-            }
-          >
-            Mark as used
-          </Button>
-        </>
+              } finally {
+                await syncAfterMutation();
+                void refresh();
+                void client.invalidateQueries({ queryKey: ["insights"] });
+              }
+            })
+          }
+        />
       ) : (
         <>
           <T muted>
@@ -142,6 +157,11 @@ export function Detail({
             {Math.round(r.coverage * 100)}% match
             {chosen.length ? " before swaps" : ""}
           </T>
+          {!!r.steps.length && (
+            <Button variant="accent" onPress={() => setStage("guide")}>
+              Start cooking
+            </Button>
+          )}
           <T kind="heading">You have</T>
           <T>{have.map((i) => i.name).join(", ") || "No matches yet"}</T>
           {!!r.swaps?.length && (
@@ -198,18 +218,7 @@ export function Detail({
               {i + 1}. {step}
             </T>
           ))}
-          <Button
-            variant="accent"
-            onPress={() => {
-              if (!have.length) {
-                notify("Enjoy your meal");
-                close();
-              } else {
-                setUsed(have.map((i) => i.id));
-                setCooking(true);
-              }
-            }}
-          >
+          <Button variant="secondary" onPress={finish}>
             I cooked this
           </Button>
           <Button

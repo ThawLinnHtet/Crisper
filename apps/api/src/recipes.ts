@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Body,
   Controller,
   Delete,
@@ -10,9 +11,10 @@ import {
   Req,
 } from "@nestjs/common";
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
 import { db, Signed } from "./auth";
 
-import { dateAt, id, rank, sortRanked } from "./domain";
+import { dateAt, id, label, rank, sortRanked } from "./domain";
 @Controller("recipes")
 export class Recipes {
   async ranked({ user }: Signed) {
@@ -80,6 +82,70 @@ export class Recipes {
     @Param("key") recipeId: string,
   ) {
     return db.saved.deleteMany({ where: { userId: user.id, recipeId } });
+  }
+  @Post(":key/consume") async consume(
+    @Req() req: Signed,
+    @Param("key") key: string,
+    @Body("items") raw: unknown,
+  ) {
+    const amount = z.number().positive().max(100000).nullable();
+    const entries = z
+      .array(
+        z
+          .object({
+            id,
+            name: label,
+            unit: label.nullable(),
+            quantity: amount,
+            used: amount,
+            expiresAt: z.iso.date().nullable(),
+          })
+          .refine(
+            (i) =>
+              i.quantity === null
+                ? i.used === null
+                : i.used !== null && i.used <= i.quantity,
+            "Check the amount used.",
+          ),
+      )
+      .min(1)
+      .max(50)
+      .parse(raw);
+    if (new Set(entries.map((i) => i.id)).size !== entries.length)
+      throw new BadRequestException();
+    const recipe = await this.detail(req, key);
+    const eligible = new Set(
+      [...recipe.have, ...recipe.swaps.map((s) => s.item)].map((i) => i.id),
+    );
+    const changed = () =>
+      new ConflictException(
+        "Your pantry changed. Reopen this recipe to review the amounts.",
+      );
+    const today = dateAt(req.user.timezone);
+    return db.$transaction(async (tx) => {
+      // Compare with the quantities shown when cooking started. Even if a
+      // response was lost, replaying a partial use cannot subtract it twice.
+      for (const { used, ...entry } of entries.sort((a, b) =>
+        a.id.localeCompare(b.id),
+      )) {
+        if (!eligible.has(entry.id)) throw changed();
+        const remaining =
+          entry.quantity === null || used === null
+            ? 0
+            : new Prisma.Decimal(entry.quantity).minus(used).toNumber();
+        if (remaining === entry.quantity)
+          throw new BadRequestException("Amount is too small.");
+        const result = await tx.item.updateMany({
+          where: { ...entry, userId: req.user.id, status: "ACTIVE" },
+          data:
+            remaining > 0
+              ? { quantity: remaining }
+              : { status: "USED", resolvedOn: today },
+        });
+        if (result.count !== 1) throw changed();
+      }
+      return { count: entries.length };
+    });
   }
   @Post(":key/cooked") async cooked(
     @Req() req: Signed,

@@ -338,6 +338,34 @@ test(
         null,
       );
       assert.equal((await get("shopping")).body.length, basket.length - 2);
+      const eggs = (await post("pantry", { name: "Eggs", quantity: 6 })).body;
+      const greens = (
+        await post("pantry", { name: "Spinach", quantity: 0.3, unit: "kg" })
+      ).body;
+      const use = (items: object[]) =>
+        client
+          .post("/v1/recipes/spinach-omelette/consume")
+          .set(auth)
+          .send({ items });
+      await use([{ ...eggs, used: 7 }]).expect(400);
+      const portion = [
+        { ...eggs, used: 2 },
+        { ...greens, used: 0.1 },
+      ];
+      await use(portion).expect(201);
+      await use(portion).expect(409);
+      await use([
+        { ...eggs, quantity: 4, used: 4 },
+        { ...greens, used: 0.1 },
+      ]).expect(409);
+      const remaining = (await get("pantry?nullableDates=true")).body;
+      assert.equal(remaining.find((i: any) => i.id === eggs.id).quantity, 4);
+      assert.equal(
+        remaining.find((i: any) => i.id === greens.id).quantity,
+        0.2,
+      );
+      await use([{ ...eggs, quantity: 4, used: 4 }]).expect(201);
+      assert.equal((await get("pantry/insights")).body.lifetimeUsed, 3);
       await client.post("/v1/internal/jobs/expiry-check").expect(401);
       await post("auth/logout", { refresh: original.refresh });
       await client.delete("/v1/me").set(auth).expect(200);
