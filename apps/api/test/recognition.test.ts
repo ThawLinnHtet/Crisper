@@ -134,6 +134,7 @@ test("only explicit, unambiguous complete expiry dates are offered and never aut
   }
   for (const expiryLabel of [
     "EXP 03/04/2027",
+    "21/12/2027",
     "EXP 31/04/2027",
     "EXP 29 FEB 2027",
     "BB 2027-01-01",

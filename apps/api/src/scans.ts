@@ -150,6 +150,7 @@ export async function detect(image: string, closeUp = false) {
                   "Optional box [left,top,right,bottom] uses fractions of photo width and height from 0 to 1. Use a tight box around each product.",
                   "Combine identical foods once, count clearly visible units across shelves, and omit quantity when unsure. Optional quantity is an integer, unit can be bottle, jar, can, bag, box, pack or carton. Do not count illustrations or assume pack contents. For one package only, copy a fully legible net amount as sizeLabel like 250 g or 1.5 L. Never estimate weight or use nutrition facts.",
                   "Optional expiryLabel must copy EXACTLY the explicit EXP, expiry, use by or သက်တမ်းကုန်ဆုံးရက် label with a complete four-digit-year date on that item. Preserve Myanmar digits. Omit best before, manufacture dates and batch codes. Never infer, complete or reformat dates. Omit fields you cannot read.",
+                  "For expiryLabel transcribe the WHOLE LINE including its printed prefix, not just the date. The field must start with the exact printed EXP, Expiry, Use By or သက်တမ်းကုန်ဆုံးရက် prefix and include the original separators, digits and complete four-digit year. A bare date is invalid. Never add a missing prefix. Reject MFG, batch and best-before lines. If no such expiry line is fully legible, omit expiryLabel.",
                 ].join(" "),
               },
               { type: "image_url", image_url: { url: image } },
