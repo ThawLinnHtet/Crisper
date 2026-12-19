@@ -37,6 +37,18 @@ test("weekly suggestions handle calendar rollover, protect choices and skip past
     "Dinner",
   ]);
 });
+test("picks prioritize urgency, favorites, and familiar meals while giving recent dishes a break", () => {
+  const date = "2026-12-20",
+    a = meal("Soup"),
+    b = meal("Pasta");
+  const pick = (recipes, history = []) =>
+    rankedMeals(recipes, date, "Dinner", history)[0].id;
+  assert.equal(pick([a, meal("Pasta", date)]), "Pasta");
+  assert.equal(pick([a, { ...b, saved: true }]), "Pasta");
+  assert.equal(pick([a, b], [{ day: date, id: a.id }]), "Pasta");
+  assert.equal(pick([a, b], [{ day: "2026-12-15", id: b.id }]), "Pasta");
+  assert.equal(pick([a, { ...b, need: ["carrots"], saved: true }]), "Soup");
+});
 test("meal matches remove batches expiring before the meal and preserve unknown dates", () => {
   const date = "2026-12-20";
   const r = meal("soup", "2026-12-19");

@@ -240,7 +240,14 @@ export function Pantry({
     <>
       <Row style={{ justifyContent: "space-between" }}>
         <View style={{ flex: 1 }}>
-          <T kind="title">My pantry</T>
+          <T kind="title">
+            {new Date().getHours() < 12
+              ? "Good morning"
+              : new Date().getHours() < 17
+                ? "Good afternoon"
+                : "Good evening"}
+            {user.name?.trim() ? ", " + user.name.trim().split(/\s+/)[0] : ""}
+          </T>
           <T muted>
             {items.length} {items.length === 1 ? "item" : "items"}, {count}{" "}
             expiring soon

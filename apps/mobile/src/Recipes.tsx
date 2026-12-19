@@ -34,6 +34,8 @@ import {
 import { api, profile, Profile, Recipe, report, today } from "./api";
 import { pantry, itemKey, syncAfterMutation } from "./pantryStore";
 import { Guide, Usage } from "./Cooking";
+import { mealBook, logMeal } from "./mealBook";
+import { currentSlot, rankedMeals } from "./mealPlan";
 export const toggle = (values: string[], item: string) =>
   values.includes(item) ? values.filter((v) => v !== item) : [...values, item];
 export function Filters({ user }: { user: Profile }) {
@@ -73,28 +75,40 @@ function useRecipeActions() {
 }
 export function Detail({
   recipe: r,
+  startCooking = false,
   origin,
   close,
 }: {
   recipe: Recipe;
+  startCooking?: boolean;
   origin?: Frame;
   close: () => void;
 }) {
   const { notify, pulse } = useMotion();
   const { refresh, save } = useRecipeActions();
-  const [stage, setStage] = useState<"detail" | "guide" | "usage">("detail"),
+  const [stage, setStage] = useState<"detail" | "guide" | "usage">(
+      startCooking && r.steps.length ? "guide" : "detail",
+    ),
     [choices, setChoices] = useState<string[]>([]),
     [busy, setBusy] = useState(false);
   const client = useQueryClient();
   const chosen = (r.swaps ?? []).filter((s) => choices.includes(s.item.id));
   const have = [...r.have, ...chosen.map((s) => s.item)];
   const need = r.need.filter((n) => !chosen.some((s) => s.missing === n));
+  const owner = mealBook((s) => s.owner);
+  function rememberCooking() {
+    void logMeal(owner, r.id).catch(() =>
+      notify("Couldn’t save cooking history", "info"),
+    );
+  }
+  function finishWithoutEdits() {
+    rememberCooking();
+    notify("Enjoy your meal");
+    close();
+  }
   function finish() {
     if (have.length) setStage("usage");
-    else {
-      notify("Enjoy your meal");
-      close();
-    }
+    else finishWithoutEdits();
   }
   async function act(fn: () => Promise<void>) {
     setBusy(true);
@@ -127,7 +141,7 @@ export function Detail({
         <Usage
           have={have}
           busy={busy}
-          close={close}
+          close={finishWithoutEdits}
           save={(items) =>
             void act(async () => {
               if (
@@ -140,6 +154,7 @@ export function Detail({
                 );
               try {
                 await api("/recipes/" + r.id + "/consume", "POST", { items });
+                rememberCooking();
                 pulse("medium");
                 notify("Pantry updated");
               } finally {
@@ -518,10 +533,14 @@ export function Recipes({
     queryFn: () => api<Recipe[]>("/recipes/suggestions?showAll=true"),
   });
   const recipes = query.data ?? [];
+  const history = mealBook((s) => s.history);
   const modes: Record<string, Recipe[]> = {
-    "For you": recipes.filter(
-      (r) => r.coverage >= 0.4 || (r.have.length && r.swaps?.length),
-    ),
+    "For you": rankedMeals(
+      recipes,
+      today(),
+      currentSlot(new Date().getHours()),
+      history,
+    ).filter((r) => r.coverage >= 0.4 || (r.have.length && r.swaps?.length)),
     "Cook now": recipes.filter((r) => !r.need.length),
     "Almost ready": recipes.filter(
       (r) => r.need.length > 0 && r.need.length <= 2 && r.have.length,
