@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View } from "react-native";
+import { View, AppState, Linking } from "react-native";
 import { Minus, Plus, Timer } from "lucide-react-native";
 import {
   Button,
@@ -12,19 +12,50 @@ import {
   useColors,
   useMotion,
 } from "@crisper/ui";
-import { Item, Recipe } from "./api";
+import { account, Item, Recipe, report } from "./api";
+import { setCookingAlarm, AlarmStatus } from "./cookingAlarm";
 import { clockText, secondsLeft, stepMinutes, portion } from "./cookSession";
 
-function StepTimer({ step }: { step: string }) {
+function StepTimer({
+  step,
+  title,
+  number,
+}: {
+  step: string;
+  title: string;
+  number: number;
+}) {
   const c = useColors(),
     { notify, pulse } = useMotion();
   const preset = stepMinutes(step);
   const [length, setLength] = useState((preset ?? 5) * 60);
   const [remaining, setRemaining] = useState(length);
   const [end, setEnd] = useState<number>();
+  const [alarm, setAlarm] = useState<AlarmStatus>("pending");
+  const owner = account((s) => s.session?.user.id);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (!end || !owner) return;
+    let current = true;
+    setAlarm("pending");
+    void setCookingAlarm({ deadline: end, title, step: number, owner }).then(
+      (status) => {
+        if (current) setAlarm(status);
+      },
+    );
+    return () => {
+      current = false;
+      void setCookingAlarm();
+    };
+  }, [end, title, number, owner, retry]);
   useEffect(() => {
     if (!end) return;
     const tick = () => {
+      if (
+        AppState.currentState === "background" ||
+        AppState.currentState === "inactive"
+      )
+        return;
       const left = secondsLeft(end, Date.now());
       setRemaining(left);
       if (!left) {
@@ -35,10 +66,21 @@ function StepTimer({ step }: { step: string }) {
       }
     };
     const interval = setInterval(tick, 300);
-    return () => clearInterval(interval);
-  }, [end, notify, pulse]);
+    const foreground = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        tick();
+        if (alarm === "denied" && end > Date.now()) setRetry((i) => i + 1);
+      }
+    });
+    return () => {
+      clearInterval(interval);
+      foreground.remove();
+    };
+  }, [end, notify, pulse, alarm]);
   function adjust(by: number) {
-    const next = Math.min(10800, Math.max(30, remaining + by));
+    const value = end ? secondsLeft(end, Date.now()) : remaining;
+    if (by < 0 && value <= 30) return;
+    const next = Math.min(10800, Math.max(end ? 1 : 30, value + by));
     if (remaining === length || !remaining) setLength(next);
     setRemaining(next);
     if (end) setEnd(Date.now() + 1000 * next);
@@ -103,9 +145,24 @@ function StepTimer({ step }: { step: string }) {
         </View>
       </Row>
       <T muted kind="caption">
-        Adjust by 30 seconds. Keep this step open for the alert. Leaving the
-        step stops the timer.
+        {!end
+          ? "Adjust by 30 seconds. Leaving this step stops the timer."
+          : alarm === "scheduled"
+            ? "Alert set. You can lock your phone. Your device may delay alerts. Leaving this step cancels it."
+            : alarm === "pending"
+              ? "Setting up the timer alert…"
+              : alarm === "denied"
+                ? "Notifications are off. Keep this step visible or allow cooking alerts in Settings."
+                : "Background alerts unavailable. Keep this step visible."}
       </T>
+      {!!end && alarm === "denied" && (
+        <Button
+          variant="secondary"
+          onPress={() => Linking.openSettings().catch(report)}
+        >
+          Open settings
+        </Button>
+      )}
     </Card>
   );
 }
@@ -165,7 +222,12 @@ export function Guide({
           </Button>
         </View>
       </Row>
-      <StepTimer key={index} step={recipe.steps[index]} />
+      <StepTimer
+        key={index}
+        step={recipe.steps[index]}
+        title={recipe.title}
+        number={index + 1}
+      />
       <T kind="heading">
         Prep checklist · {ready.length}/{ingredients.length}
       </T>

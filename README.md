@@ -106,8 +106,14 @@ Set `CRISPER_INVITED_EMAILS` on the API to the comma-separated addresses, includ
 
 - In **Saved → Shopping**, check off purchases, tap **Add to pantry**, and review up to 50 entries at once. Tap a name to exclude it or **Edit** to set the quantity, unit and date. Each purchase becomes a separate pantry entry. If the basket changed on another device, refresh the list and review it again.
 - In **Scan → Label**, photograph one package up close. Check the reported product text and net amount against the package. Crisper recognizes Myanmar digits and selected local food names. Ambiguous dates stay blank. Review and select each match before saving. Use **Photo** for a shelf and **Barcode** for a product code.
-- In a recipe, select any swaps before **Start cooking**. Tick off prep ingredients and move through the steps. The in-app timer uses the duration in the instruction when recognized. Otherwise it starts with an adjustable five-minute preset. Keep the current step open for the alert. Changing steps or closing the recipe cancels the timer.
+- In a recipe, select any swaps before **Start cooking**. Tick off prep ingredients and move through the steps. The timer uses the duration in the instruction when recognized. Otherwise it offers a five-minute preset. Allow notifications for local timer alerts when the phone locks or you switch apps. Android may delay alerts. Changing steps, closing the recipe, pausing or resetting cancels the scheduled alert. With notifications off, keep the step visible for the in-app countdown.
 - **Finish cooking** and **I cooked this** both open the pantry review when ingredients match. Enter how much you used in the displayed unit or deselect an entry to keep it unchanged. Entries without recorded quantities can only be marked used in full. Only completed entries count toward Insights. Restocking and cooking updates require a connection.
+
+## Weekly planning and recommendations
+
+Open **Pantry → Plan this week**. Choose a day and a meal, search for a dish, or preview **Suggest open meals**. The planner starts with today and covers seven days at a time. Suggestions keep existing choices and avoid repeats within the week. They respect dietary filters and use the last synced pantry. They skip matches that expire before the planned day. Check quantities and unknown dates because planning does not reserve stock.
+
+The pantry highlights the scheduled meal for the current time of day. Otherwise it recommends a recipe using pantry coverage, approaching expiry dates, saved dishes, preparation time and cooking history. Recipes cooked recently get a short break. Finishing a dish records it after the pantry update succeeds or when you explicitly finish without changes. Plans and up to 60 cooking records stay on this device, separately for each account. Deleting the account in the app removes its local plan and history.
 
 ## Android preview updates
 

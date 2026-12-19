@@ -38,6 +38,7 @@ import {
 } from "../src/api";
 import { load, pantry, sync } from "../src/pantryStore";
 import { loadMeals } from "../src/mealBook";
+import { setCookingAlarm } from "../src/cookingAlarm";
 export default function Home() {
   const { session, ready } = account(),
     user = session?.user;
@@ -123,6 +124,9 @@ export default function Home() {
   useEffect(() => {
     if (ready && (!user || user.id === owner)) void refreshReminders();
   }, [ready, user?.id, owner, items, calendarDay]);
+  useEffect(() => {
+    if (ready && !user) void setCookingAlarm();
+  }, [ready, user?.id]);
   const attempts = useRef(0);
   useEffect(() => {
     if (!offline || owner !== user?.id) {
