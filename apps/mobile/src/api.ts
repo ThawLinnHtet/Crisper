@@ -189,6 +189,7 @@ export async function exitAccount(remove = false) {
     await Storage.multiRemove([
       "pantry-" + session.user.id,
       "local-reminder-" + session.user.id,
+      "meals-" + session.user.id,
     ]);
   await remember(null);
 }

@@ -37,6 +37,7 @@ import {
   today,
 } from "../src/api";
 import { load, pantry, sync } from "../src/pantryStore";
+import { loadMeals } from "../src/mealBook";
 export default function Home() {
   const { session, ready } = account(),
     user = session?.user;
@@ -82,6 +83,7 @@ export default function Home() {
     hide(false);
     setUrgent(false);
     client.clear();
+    void loadMeals(user?.id);
     if (!user) return;
     void load(user.id);
     if (user.timezone !== timezone())
@@ -231,6 +233,7 @@ export default function Home() {
                 >
                   {page === "Pantry" && (
                     <Pantry
+                      user={user}
                       newest={newest}
                       add={(i) => setEdit(i || null)}
                       scan={() => setScan(true)}

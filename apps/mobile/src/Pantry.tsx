@@ -22,7 +22,8 @@ import {
   Skeleton,
   surfaces,
 } from "@crisper/ui";
-import { days, Item, report } from "./api";
+import { days, Item, report, Profile } from "./api";
+import { MealCard } from "./MealCard";
 import {
   changeItem,
   pantry,
@@ -205,11 +206,13 @@ export function EditItem({
   );
 }
 export function Pantry({
+  user,
   add,
   scan,
   newest = [],
 }: {
   newest?: string[];
+  user: Profile;
   add: (item?: Item) => void;
   scan: () => void;
 }) {
@@ -237,7 +240,7 @@ export function Pantry({
     <>
       <Row style={{ justifyContent: "space-between" }}>
         <View style={{ flex: 1 }}>
-          <T kind="title">Tonight’s pantry</T>
+          <T kind="title">My pantry</T>
           <T muted>
             {items.length} {items.length === 1 ? "item" : "items"}, {count}{" "}
             expiring soon
@@ -281,6 +284,7 @@ export function Pantry({
           <Insights />
         </Row>
       )}
+      {ready && <MealCard user={user} />}
       {issues.map((w) => {
         const key = itemKey(w);
         const name =
