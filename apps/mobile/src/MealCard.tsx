@@ -1,10 +1,17 @@
 import React, { useState } from "react";
 import { View } from "react-native";
-import { CalendarDays, ChevronRight } from "lucide-react-native";
+import {
+  CalendarDays,
+  ChevronRight,
+  ShoppingBasket,
+} from "lucide-react-native";
 import { useQuery } from "@tanstack/react-query";
 import { Button, Card, Row, Dish, Tap, T, useColors } from "@crisper/ui";
 import {
   currentSlot,
+  week,
+  slots,
+  formatDay,
   mealKey,
   mealSummary,
   rankedMeals,
@@ -16,11 +23,22 @@ import { loadMeals, mealBook } from "./mealBook";
 import { Detail } from "./Recipes";
 import { Planner } from "./Planner";
 
-export function MealCard({ user }: { user: Profile }) {
+export function MealCard({
+  user,
+  shopping,
+}: {
+  user: Profile;
+  shopping: () => void;
+}) {
   const book = mealBook();
   const c = useColors(),
     pending = pantry((s) => s.writes.length);
   const [guide, setGuide] = useState(false);
+  const [startDay, setStartDay] = useState(0);
+  function plan(index = 0) {
+    setStartDay(index);
+    setPlanning(true);
+  }
   const [planning, setPlanning] = useState(false),
     [selected, setSelected] = useState<Recipe>();
   const query = useQuery({
@@ -51,11 +69,23 @@ export function MealCard({ user }: { user: Profile }) {
         : meal && book.history.some((h) => h.id === meal.id)
           ? "A dish you’ve cooked before"
           : "";
+  const days = week(day);
+  const upcoming = days.flatMap((date, index) =>
+    slots.flatMap((s) => {
+      if (index === 0 && slots.indexOf(s) <= slots.indexOf(slot)) return [];
+      const r = book.meals[mealKey(date, s)];
+      return r ? [{ date, index, slot: s, title: r.title }] : [];
+    }),
+  );
+  const count = days.reduce(
+    (n, date) => n + slots.filter((s) => book.meals[mealKey(date, s)]).length,
+    0,
+  );
   const planButton = (
     <Button
       variant="secondary"
       icon={<CalendarDays color={c.primary} size={18} />}
-      onPress={() => setPlanning(true)}
+      onPress={() => plan()}
     >
       Plan this week
     </Button>
@@ -100,7 +130,7 @@ export function MealCard({ user }: { user: Profile }) {
               </Button>
             </View>
             <View style={{ flex: 1 }}>
-              <Button variant="secondary" onPress={() => setPlanning(true)}>
+              <Button variant="secondary" onPress={() => plan()}>
                 Plan this week
               </Button>
             </View>
@@ -119,6 +149,51 @@ export function MealCard({ user }: { user: Profile }) {
           {planButton}
         </>
       )}
+      <Card style={{ gap: 4, paddingVertical: 8 }}>
+        <Row style={{ justifyContent: "space-between" }}>
+          <View style={{ flex: 1 }}>
+            <Tap label="Weekly overview" onPress={() => plan()}>
+              <T kind="label">This week · {count}/21 planned</T>
+              <T muted kind="caption">
+                {book.conflicts.length
+                  ? "Resolve meal changes"
+                  : book.status === "offline"
+                    ? "Saved locally · Sync pending"
+                    : book.status === "syncing"
+                      ? "Syncing…"
+                      : "Meals synced"}
+              </T>
+            </Tap>
+          </View>
+          <Tap label="Open shopping list" onPress={shopping}>
+            <Row style={{ gap: 5 }}>
+              <ShoppingBasket color={c.primary} size={18} />
+              <T kind="label" style={{ color: c.primary }}>
+                Shopping
+              </T>
+            </Row>
+          </Tap>
+        </Row>
+        {upcoming.slice(0, 2).map((m) => (
+          <Tap key={m.date + m.slot} onPress={() => plan(m.index)}>
+            <Row>
+              <View style={{ flex: 1 }}>
+                <T muted kind="caption">
+                  {m.index === 0
+                    ? "Today"
+                    : formatDay(m.date, {
+                        weekday: "short",
+                        day: "numeric",
+                      })}{" "}
+                  · {m.slot}
+                </T>
+                <T kind="label">{m.title}</T>
+              </View>
+              <ChevronRight color={c.textSecondary} size={16} />
+            </Row>
+          </Tap>
+        ))}
+      </Card>
       {selected ? (
         <Detail
           recipe={selected}
@@ -131,6 +206,8 @@ export function MealCard({ user }: { user: Profile }) {
       ) : (
         planning && (
           <Planner
+            initialDay={startDay}
+            shopping={shopping}
             recipes={recipes}
             open={setSelected}
             close={() => setPlanning(false)}

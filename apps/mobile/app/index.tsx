@@ -48,6 +48,7 @@ export default function Home() {
     [haptics, setHaptics] = useState(true),
     [seen, setSeen] = useState<boolean>();
   const [scanKey, setScanKey] = useState(0);
+  const [shoppingFirst, setShoppingFirst] = useState(false);
   const [newest, setNewest] = useState<string[]>([]);
   useEffect(() => {
     if (!newest.length) return;
@@ -153,12 +154,13 @@ export default function Home() {
       void client.invalidateQueries({ queryKey: ["insights"] });
     }
   }, [items, writes]);
-  function navigate(next: Page) {
+  function navigate(next: Page, shopping = false) {
     if (next === "Scan") {
       setScan(true);
       return;
     }
     if (next !== "Recipes") setUrgent(false);
+    setShoppingFirst(shopping);
     change(next);
     hide(false);
     scroll.current?.scrollTo({ y: 0, animated: false });
@@ -242,6 +244,7 @@ export default function Home() {
                   {page === "Pantry" && (
                     <Pantry
                       user={user}
+                      shopping={() => navigate("Saved", true)}
                       newest={newest}
                       add={(i) => setEdit(i || null)}
                       scan={() => setScan(true)}
@@ -254,7 +257,9 @@ export default function Home() {
                       setUrgent={setUrgent}
                     />
                   )}
-                  {page === "Saved" && <Saved user={user} />}
+                  {page === "Saved" && (
+                    <Saved user={user} shoppingFirst={shoppingFirst} />
+                  )}
                   {page === "Profile" && (
                     <Profile
                       user={user}

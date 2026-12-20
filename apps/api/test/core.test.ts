@@ -366,6 +366,38 @@ test(
       );
       await use([{ ...eggs, quantity: 4, used: 4 }]).expect(201);
       assert.equal((await get("pantry/insights")).body.lifetimeUsed, 3);
+      const weekly = (add?: string[]) =>
+        post("shopping/week", {
+          plans: [
+            { day: today, id: "spinach-omelette" },
+            { day: after(today, 2), id: "spinach-omelette" },
+          ],
+          add,
+        });
+      await client
+        .patch("/v1/me")
+        .set(auth)
+        .send({ preferences: [] })
+        .expect(200);
+      await post("pantry", { name: "Eggs", expiresAt: today });
+      await post("pantry", { name: "Tomatoes", expiresAt: today });
+      await post("pantry", { name: "Tomato", expiresAt: after(today, 3) });
+      const missing = (await weekly()).body.rows;
+      assert.deepEqual(missing, [{ name: "egg", uses: 1 }]);
+      const purchases = await Promise.all([
+        weekly(["egg", "unrelated"]),
+        weekly(["egg"]),
+      ]);
+      assert.equal(purchases[0].body.count + purchases[1].body.count, 1);
+      const bought = (await get("shopping")).body.find(
+        (i: any) => i.name === "egg",
+      );
+      await check(bought.id);
+      assert.equal((await weekly(["egg"])).body.count, 0);
+      assert.ok(
+        (await get("shopping")).body.find((i: any) => i.id === bought.id)
+          .checked,
+      );
       const key = today + "/Dinner",
         event = { event: randomUUID(), id: recipe.id, day: today };
       const plan = {

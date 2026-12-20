@@ -207,12 +207,14 @@ export function EditItem({
 }
 export function Pantry({
   user,
+  shopping,
   add,
   scan,
   newest = [],
 }: {
   newest?: string[];
   user: Profile;
+  shopping: () => void;
   add: (item?: Item) => void;
   scan: () => void;
 }) {
@@ -291,7 +293,7 @@ export function Pantry({
           <Insights />
         </Row>
       )}
-      {ready && <MealCard user={user} />}
+      {ready && <MealCard user={user} shopping={shopping} />}
       {issues.map((w) => {
         const key = itemKey(w);
         const name =

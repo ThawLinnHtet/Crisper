@@ -21,6 +21,7 @@ import {
   useMotion,
 } from "@crisper/ui";
 import { Recipe, report, today } from "./api";
+import { WeekShopping } from "./WeekShopping";
 import { changeMeals, mealBook, syncMeals, resolveMeal } from "./mealBook";
 import {
   Slot,
@@ -35,11 +36,15 @@ import {
 } from "./mealPlan";
 
 export function Planner({
+  shopping,
+  initialDay = 0,
   recipes,
   open,
   close,
 }: {
   recipes: Recipe[];
+  initialDay?: number;
+  shopping: () => void;
   open: (recipe: Recipe) => void;
   close: () => void;
 }) {
@@ -47,7 +52,8 @@ export function Planner({
   const c = useColors(),
     { notify } = useMotion();
   const [offset, setOffset] = useState(0),
-    [index, setIndex] = useState(0);
+    [index, setIndex] = useState(initialDay);
+  const [shop, setShop] = useState(false);
   const [picking, setPicking] = useState<Slot>(),
     [search, setSearch] = useState("");
   const [preview, setPreview] = useState(false),
@@ -104,6 +110,14 @@ export function Planner({
       <Dish id={r.id} height={64} />
     </View>
   );
+  if (shop)
+    return (
+      <WeekShopping
+        days={days}
+        shopping={shopping}
+        close={() => setShop(false)}
+      />
+    );
   if (picking)
     return (
       <Sheet
@@ -370,6 +384,11 @@ export function Planner({
           </Card>
         );
       })}
+      {!!count && (
+        <Button variant="secondary" onPress={() => setShop(true)}>
+          Shop this week
+        </Button>
+      )}
       {!!recipes.length && count < 21 && (
         <Button
           icon={<CalendarDays size={18} color={c.onPrimary} />}

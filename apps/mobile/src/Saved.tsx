@@ -55,10 +55,16 @@ function SavedRecipe({
     </Tap>
   );
 }
-export function Saved({ user }: { user: Profile }) {
+export function Saved({
+  user,
+  shoppingFirst = false,
+}: {
+  user: Profile;
+  shoppingFirst?: boolean;
+}) {
   const c = useColors(),
     { notify, pulse } = useMotion(),
-    [listOpen, setListOpen] = useState(false),
+    [listOpen, setListOpen] = useState(shoppingFirst),
     [review, setReview] = useState(false),
     [selected, setSelected] = useState<{ recipe: Recipe; origin?: Frame }>(),
     [name, setName] = useState("");

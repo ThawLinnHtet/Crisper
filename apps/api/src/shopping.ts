@@ -12,7 +12,15 @@ import {
 import { z } from "zod";
 import { db, Signed } from "./auth";
 
-import { dateAt, draft, id, label, prepare } from "./domain";
+import {
+  dateAt,
+  draft,
+  id,
+  label,
+  prepare,
+  normalize,
+  staples,
+} from "./domain";
 // Limit merging to spelling variants. Recipe aliases such as "oil" and
 // "olive oil" are too broad for a shopping list.
 export function shoppingKey(value: string) {
@@ -68,6 +76,81 @@ export class Shopping {
           data: { checked: false, recipeId: recipeId ?? null },
         });
       return { count: add.length + reopen.length };
+    });
+  }
+  @Post("week") week(@Req() { user }: Signed, @Body() data: unknown) {
+    const { plans, add } = z
+      .object({
+        plans: z
+          .array(z.object({ day: z.iso.date(), id: label }))
+          .min(1)
+          .max(21),
+        add: z.array(label).min(1).max(100).optional(),
+      })
+      .parse(data);
+    const userId = user.id,
+      today = dateAt(user.timezone);
+    return db.$transaction(async (tx) => {
+      if (add)
+        await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+      const recipes = await tx.recipe.findMany({
+        where: { id: { in: plans.map((p) => p.id) } },
+        select: { id: true, tags: true, ingredients: true },
+      });
+      const stock = await tx.item.findMany({
+        where: { userId, status: "ACTIVE" },
+        select: { normalizedName: true, expiresAt: true },
+      });
+      const listed = await tx.shopping.findMany({
+        where: { userId },
+        select: { name: true },
+      });
+      const onList = new Set(listed.map((i) => shoppingKey(i.name)));
+      const missing = new Map<string, { name: string; uses: number }>();
+      let skipped = 0;
+      for (const plan of plans) {
+        const recipe = recipes.find((r) => r.id === plan.id);
+        if (
+          plan.day < today ||
+          !recipe ||
+          !user.preferences.every((t) => recipe.tags.includes(t))
+        ) {
+          skipped++;
+          continue;
+        }
+        for (const name of recipe.ingredients) {
+          const match = normalize(name),
+            key = shoppingKey(name);
+          if (
+            staples.has(match) ||
+            stock.some(
+              (i) =>
+                i.normalizedName === match &&
+                (!i.expiresAt || i.expiresAt >= plan.day),
+            )
+          )
+            continue;
+          const row = missing.get(key) ?? { name, uses: 0 };
+          row.uses++;
+          missing.set(key, row);
+        }
+      }
+      const rows = [...missing]
+        .filter(([key]) => !onList.has(key))
+        .map(([, row]) => row);
+      // Recheck the pantry and basket when confirming. Only insert names the
+      // shopper actually reviewed, even if more ingredients are now missing.
+      const selected = rows.filter((r) => add?.includes(r.name));
+      if (selected.length)
+        await tx.shopping.createMany({
+          data: selected.map(({ name }) => ({ userId, name })),
+        });
+      return {
+        rows,
+        skipped,
+        listed: missing.size - rows.length,
+        count: selected.length,
+      };
     });
   }
   @Post("restock") restock(
