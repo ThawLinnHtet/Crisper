@@ -366,6 +366,30 @@ test(
       );
       await use([{ ...eggs, quantity: 4, used: 4 }]).expect(201);
       assert.equal((await get("pantry/insights")).body.lifetimeUsed, 3);
+      const receiptKey = (await post("scans/upload-url", { size: 3 })).body
+        .imageKey;
+      await client
+        .put("/v1/scans/image/" + receiptKey)
+        .set(auth)
+        .type("image/jpeg")
+        .send(Buffer.from([255, 216, 255]))
+        .expect(200);
+      const receiptId = (
+        await post("scans", { imageKey: receiptKey, receipt: true })
+      ).body.scanId;
+      await new Promise((r) => setTimeout(r, 1200));
+      const lines = (await get("scans/" + receiptId)).body.result;
+      assert.equal(lines.length, 3);
+      assert.ok(lines.every((row: any) => row.needsReview));
+      const importReceipt = () =>
+        post("scans/" + receiptId + "/confirm", { items: [lines[0]] });
+      const [first, second] = await Promise.all([
+        importReceipt(),
+        importReceipt(),
+      ]);
+      assert.equal(first.body.length, 1);
+      assert.equal(first.body[0].id, second.body[0].id);
+      assert.equal(first.body[0].expiresAt, null);
       const weekly = (add?: string[]) =>
         post("shopping/week", {
           plans: [

@@ -104,6 +104,8 @@ Set `CRISPER_INVITED_EMAILS` on the API to the comma-separated addresses, includ
 
 ## Restocking, package labels and guided cooking
 
+- In **Scan → Receipt**, cover personal and payment information before photographing up to 40 grocery lines at a time. The image goes to the API and Groq using the same daily limits as fridge and package scans. The review starts with purchases unchecked. Verify names and amounts, add any missed lines and select what to save. Purchase dates never set pantry expiry dates.
+
 - In **Saved → Shopping**, check off purchases, tap **Add to pantry**, and review up to 50 entries at once. Tap a name to exclude it or **Edit** to set the quantity, unit and date. Each purchase becomes a separate pantry entry. If the basket changed on another device, refresh the list and review it again.
 - In **Scan → Label**, photograph one package up close. Check the reported product text and net amount against the package. Crisper recognizes Myanmar digits and selected local food names. Ambiguous dates stay blank. Review and select each match before saving. Use **Photo** for a shelf and **Barcode** for a product code.
 - In a recipe, select any swaps before **Start cooking**. Tick off prep ingredients and move through the steps. The timer uses the duration in the instruction when recognized. Otherwise it offers a five-minute preset. Allow notifications for local timer alerts when the phone locks or you switch apps. Android may delay alerts. Changing steps, closing the recipe, pausing or resetting cancels the scheduled alert. With notifications off, keep the step visible for the in-app countdown.
@@ -113,7 +115,11 @@ Set `CRISPER_INVITED_EMAILS` on the API to the comma-separated addresses, includ
 
 Open **Pantry → Plan this week**. Choose a day and a meal, search for a dish, or preview **Suggest open meals**. The planner starts with today and covers seven days at a time. Suggestions keep existing choices and avoid repeats within the week. They respect dietary filters and use the last synced pantry. They skip matches that expire before the planned day. Check quantities and unknown dates because planning does not reserve stock.
 
-The pantry highlights the scheduled meal for the current time of day. Otherwise it recommends a recipe using pantry coverage, approaching expiry dates, saved dishes, preparation time and cooking history. Recipes cooked recently get a short break. Finishing a dish records it after the pantry update succeeds or when you explicitly finish without changes. Plans and up to 60 cooking records stay on this device, separately for each account. Deleting the account in the app removes its local plan and history.
+The pantry highlights the scheduled meal for the current time of day. Otherwise it recommends a recipe using pantry coverage, approaching expiry dates, saved dishes, preparation time and cooking history. Recipes cooked recently get a short break. Finishing a dish records it after the pantry update succeeds or when you explicitly finish without changes.
+
+Apply Prisma migration `0004_meal_book` before deploying the API. Current and future plans and up to 60 recent cooking records sync to the signed-in account. Existing plans upload from the phone when it connects. Offline edits stay on the device until sync succeeds. Refresh the pantry to retry. If two phones change the same slot, open the planner and choose a version. Account deletion removes the cloud record and the current device’s local copy.
+
+**Pantry → Plan this week → Shop this week** compares the planned recipes with pantry entries usable on each meal date. It skips unavailable recipes, dietary exclusions, assumed staples and items already listed or checked. Review the proposed names before adding them. The list groups repeated needs by ingredient and shows the number of meals using it. Quantities remain a manual check. Tap **Shopping** on the pantry overview to open the list directly.
 
 ## Android preview updates
 

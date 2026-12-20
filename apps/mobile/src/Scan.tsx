@@ -50,6 +50,7 @@ import { Barcode } from "./Barcode";
 import { InspectPhoto } from "./InspectPhoto";
 import { sync } from "./pantryStore";
 const reasons = {
+  receipt: "Check this purchase and amount before selecting.",
   overlap: "Two names for the same spot. Check which fits.",
   count: "Counts disagree. Add the amount if you know it.",
   duplicate: "Similar items grouped. Check the total.",
@@ -122,6 +123,7 @@ export function Scan({
 
   const [mode, setMode] = useState("Photo");
   const barcode = mode === "Barcode",
+    receipt = mode === "Receipt",
     closeUp = mode === "Label";
   const [stage, set] = useState<
     "camera" | "upload" | "review" | "done" | "error"
@@ -192,9 +194,10 @@ export function Scan({
             : [],
           { compress, format: SaveFormat.JPEG },
         );
-      let result = closeUp
-        ? await resize(2048, 0.92)
-        : await resize(1600, 0.85);
+      let result =
+        closeUp || receipt
+          ? await resize(2048, 0.92)
+          : await resize(1600, 0.85);
       let blob = await (await fetch(result.uri)).blob();
       if (blob.size > 5242880) {
         result = await resize(1280, 0.76);
@@ -216,10 +219,17 @@ export function Scan({
         });
         if (!r.ok) throw Error("Upload failed. Try again.");
       } else await api("/scans/image/" + imageKey, "PUT", blob);
-      setMessage(closeUp ? "Reading the package…" : "Looking at your shelves…");
+      setMessage(
+        receipt
+          ? "Reading grocery lines…"
+          : closeUp
+            ? "Reading the package…"
+            : "Looking at your shelves…",
+      );
       const { scanId } = await api<{ scanId: string }>("/scans", "POST", {
         imageKey,
         closeUp,
+        receipt,
       });
       setScan(scanId);
       const socket = io(base.replace(/\/v1$/, "") + "/scans", {
@@ -253,7 +263,7 @@ export function Scan({
             update(
               status.result.map(({ confidence, ...i }) => {
                 const needsReview =
-                  closeUp || !!i.needsReview || confidence < 0.8;
+                  receipt || closeUp || !!i.needsReview || confidence < 0.8;
                 return {
                   ...i,
                   id: randomUUID(),
@@ -343,9 +353,11 @@ export function Scan({
                   ? "Review items"
                   : barcode
                     ? "Scan a product"
-                    : closeUp
-                      ? "Read a label"
-                      : "Scan my fridge"}
+                    : receipt
+                      ? "Scan a receipt"
+                      : closeUp
+                        ? "Read a label"
+                        : "Scan my fridge"}
               </T>
               <Tap
                 label="Close scanner"
@@ -357,7 +369,7 @@ export function Scan({
             </Row>
             {stage === "camera" && (
               <Row style={{ gap: 8 }}>
-                {["Photo", "Label", "Barcode"].map((name) => {
+                {["Photo", "Label", "Barcode", "Receipt"].map((name) => {
                   const active = mode === name;
                   return (
                     <View key={name} style={{ flex: 1 }}>
@@ -430,9 +442,11 @@ export function Scan({
                   </Card>
                 )}
                 <T muted kind="caption">
-                  {closeUp
-                    ? "Fill the frame with one package. Keep the product name, net weight and expiry in focus and avoid glare."
-                    : "Scan one shelf at a time. Keep items apart. Try Label for a single package."}
+                  {receipt
+                    ? "Photograph up to 40 grocery lines at a time. Cover names, addresses, payment and loyalty details before uploading."
+                    : closeUp
+                      ? "Fill the frame with one package. Keep the product name, net weight and expiry in focus and avoid glare."
+                      : "Scan one shelf at a time. Keep items apart. Try Label for a single package."}
                 </T>
                 <T muted kind="caption">
                   {demo
@@ -553,7 +567,13 @@ export function Scan({
                 {stage === "upload" ? (
                   <View style={{ gap: 8 }}>
                     <T>{message}</T>
-                    {long && <T muted>Still checking your shelves…</T>}
+                    {long && (
+                      <T muted>
+                        {receipt
+                          ? "Still reading purchases…"
+                          : "Still checking your photo…"}
+                      </T>
+                    )}
                     {!!found.length && (
                       <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
                         {found.map((name, index) => (
@@ -568,6 +588,12 @@ export function Scan({
                   </View>
                 ) : (
                   <>
+                    {receipt && (
+                      <T muted kind="caption">
+                        Select purchases to keep. Receipt dates are never used
+                        as expiry dates.
+                      </T>
+                    )}
                     <T kind="label">
                       {items.length
                         ? items.length +
