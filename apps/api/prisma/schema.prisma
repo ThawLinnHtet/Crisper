@@ -24,6 +24,14 @@ model User {
   saved          Saved[]
   shopping       Shopping[]
   devices        Device[]
+  mealBook       MealBook?
+}
+
+model MealBook {
+  userId  String @id
+  meals   Json
+  history Json
+  user    User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Session {

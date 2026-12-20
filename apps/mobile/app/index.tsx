@@ -37,7 +37,7 @@ import {
   today,
 } from "../src/api";
 import { load, pantry, sync } from "../src/pantryStore";
-import { loadMeals } from "../src/mealBook";
+import { loadMeals, syncMeals } from "../src/mealBook";
 import { setCookingAlarm } from "../src/cookingAlarm";
 export default function Home() {
   const { session, ready } = account(),
@@ -90,12 +90,16 @@ export default function Home() {
     if (user.timezone !== timezone())
       profile({ timezone: timezone() }).catch(() => {});
     const network = NetInfo.addEventListener((s) => {
-      if (s.isConnected) void sync();
+      if (s.isConnected) {
+        void sync();
+        void syncMeals();
+      }
     });
     const foreground = AppState.addEventListener("change", (s) => {
       if (s === "active") {
         tick(today());
         void refreshReminders();
+        void syncMeals();
         void sync();
         void client.invalidateQueries();
       }
@@ -221,7 +225,7 @@ export default function Home() {
                       onRefresh={async () => {
                         setBusy(true);
                         try {
-                          await sync();
+                          await Promise.all([sync(), syncMeals()]);
                           await client.invalidateQueries();
                         } finally {
                           setBusy(false);

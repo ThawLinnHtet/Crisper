@@ -60,15 +60,20 @@ test("meal matches remove batches expiring before the meal and preserve unknown 
 test("local plans and cooking history reload per owner and queued edits do not overwrite each other", async () => {
   const storage = new Map();
   let user = "a";
+  let exchange = async () => {
+    throw Error("offline");
+  };
   function mock(path, exports) {
     const id = require.resolve(path);
     require.cache[id] = { id, loaded: true, exports };
   }
+  mock("expo-crypto", { randomUUID: require("node:crypto").randomUUID });
   mock("@react-native-async-storage/async-storage", {
     getItem: async (k) => storage.get(k),
     setItem: async (k, v) => storage.set(k, v),
   });
   mock("../src/api.ts", {
+    api: (...args) => exchange(...args),
     today: () => "2026-12-20",
     account: { getState: () => ({ session: { user: { id: user } } }) },
   });
@@ -77,6 +82,8 @@ test("local plans and cooking history reload per owner and queued edits do not o
     changeMeals,
     logMeal,
     mealBook,
+    syncMeals,
+    resolveMeal,
   } = require("../src/mealBook.ts");
   await loadMeals(user);
   const date = "2026-12-21/Lunch";
@@ -96,4 +103,44 @@ test("local plans and cooking history reload per owner and queued edits do not o
   await loadMeals(user);
   assert.equal(mealBook.getState().meals[date].id, "toast");
   assert.equal(mealBook.getState().history[0].id, "soup");
+  await syncMeals();
+  assert.equal(mealBook.getState().status, "offline");
+  const original = mealBook.getState().history[0];
+  let seen;
+  exchange = async (_path, _method, body) => {
+    if (body.changes.length) seen = body;
+    return {
+      meals: { [date]: meal("pasta") },
+      history: [original],
+      conflicts: body.changes.length ? [date] : [],
+    };
+  };
+  await syncMeals();
+  assert.equal(seen.history[0].event, original.event);
+  assert.deepEqual(mealBook.getState().conflicts, [date]);
+  assert.equal(mealBook.getState().meals[date].id, "toast");
+  await resolveMeal(user, date, true);
+  await syncMeals();
+  assert.equal(mealBook.getState().meals[date].id, "pasta");
+  assert.deepEqual(mealBook.getState().pending, []);
+  storage.set(
+    "meals-a",
+    JSON.stringify({
+      meals: { [date]: meal("soup") },
+      history: [{ day: "2026-12-20", id: "toast" }],
+    }),
+  );
+  await loadMeals(user);
+  await syncMeals();
+  assert.equal(seen.changes[0].to, "soup");
+  assert.ok(seen.history[0].event);
+  const updated = meal("soup");
+  exchange = async (_p, _m, body) => {
+    if (body.changes.length) seen = body;
+    return { meals: { [date]: updated }, history: [original], conflicts: [] };
+  };
+  await resolveMeal(user, date, false);
+  await syncMeals();
+  assert.deepEqual(seen.changes, [{ key: date, from: "pasta", to: "soup" }]);
+  assert.deepEqual(mealBook.getState().conflicts, []);
 });

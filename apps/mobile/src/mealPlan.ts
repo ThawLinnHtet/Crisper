@@ -4,7 +4,7 @@ import { localDay } from "./reminderPlan";
 export const slots = ["Breakfast", "Lunch", "Dinner"] as const;
 export type Slot = (typeof slots)[number];
 export type Meals = Record<string, Pick<Recipe, "id" | "title">>;
-export type CookingLog = { id: string; day: string }[];
+export type CookingLog = { id: string; day: string; event?: string }[];
 export const mealKey = (day: string, slot: Slot) => day + "/" + slot;
 export function week(start: string, offset = 0) {
   const [y, m, d] = start.split("-").map(Number);

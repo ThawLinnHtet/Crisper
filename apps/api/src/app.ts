@@ -18,10 +18,20 @@ import { Account } from "./routes";
 import { Pantry } from "./pantry";
 import { Recipes } from "./recipes";
 import { Shopping } from "./shopping";
+import { MealBooks } from "./mealBooks";
 import { Jobs } from "./jobs";
 import { Scans, realtime } from "./scans";
 @Module({
-  controllers: [Auth, Account, Pantry, Recipes, Shopping, Jobs, Scans],
+  controllers: [
+    Auth,
+    Account,
+    Pantry,
+    Recipes,
+    Shopping,
+    Jobs,
+    Scans,
+    MealBooks,
+  ],
   providers: [{ provide: APP_GUARD, useClass: Guard }],
 })
 class AppModule {}

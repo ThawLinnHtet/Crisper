@@ -366,9 +366,59 @@ test(
       );
       await use([{ ...eggs, quantity: 4, used: 4 }]).expect(201);
       assert.equal((await get("pantry/insights")).body.lifetimeUsed, 3);
+      const key = today + "/Dinner",
+        event = { event: randomUUID(), id: recipe.id, day: today };
+      const plan = {
+        changes: [{ key, from: null, to: recipe.id }],
+        history: [event],
+      };
+      const syncBook = async (body: object) =>
+        (await post("meals/sync", body)).body;
+      const initial = await syncBook(plan);
+      assert.equal(initial.meals[key].title, recipe.title);
+      assert.equal((await syncBook(plan)).history.length, 1);
+      const lunch = today + "/Lunch";
+      const stale = await syncBook({
+        changes: [
+          { key, from: null, to: "kale-omelette" },
+          { key: lunch, from: null, to: "kale-omelette" },
+        ],
+        history: [],
+      });
+      assert.deepEqual(stale.conflicts, [key]);
+      assert.equal(stale.meals[lunch].id, "kale-omelette");
+      assert.equal(stale.meals[key].id, recipe.id);
+      const isolatedBook = await client
+        .post("/v1/meals/sync")
+        .set("Authorization", "Bearer " + other.access)
+        .send({ changes: [], history: [] })
+        .expect(201);
+      assert.deepEqual(isolatedBook.body.meals, {});
+      assert.deepEqual(isolatedBook.body.history, []);
+      assert.equal(
+        (
+          await syncBook({
+            changes: [{ key, from: recipe.id, to: null }],
+            history: [],
+          })
+        ).meals[key],
+        undefined,
+      );
+      await client
+        .post("/v1/meals/sync")
+        .set(auth)
+        .send({
+          changes: [{ key: "bad", from: null, to: recipe.id }],
+          history: [],
+        })
+        .expect(400);
       await client.post("/v1/internal/jobs/expiry-check").expect(401);
       await post("auth/logout", { refresh: original.refresh });
       await client.delete("/v1/me").set(auth).expect(200);
+      assert.equal(
+        await db.mealBook.count({ where: { userId: login.user.id } }),
+        0,
+      );
       await client.get("/v1/me").set(auth).expect(401);
     } finally {
       await db.user.deleteMany({

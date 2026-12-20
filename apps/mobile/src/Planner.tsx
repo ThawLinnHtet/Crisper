@@ -21,7 +21,7 @@ import {
   useMotion,
 } from "@crisper/ui";
 import { Recipe, report, today } from "./api";
-import { changeMeals, mealBook } from "./mealBook";
+import { changeMeals, mealBook, syncMeals, resolveMeal } from "./mealBook";
 import {
   Slot,
   slots,
@@ -43,7 +43,7 @@ export function Planner({
   open: (recipe: Recipe) => void;
   close: () => void;
 }) {
-  const { owner, meals, history } = mealBook();
+  const { owner, meals, history, conflicts, base, status } = mealBook();
   const c = useColors(),
     { notify } = useMotion();
   const [offset, setOffset] = useState(0),
@@ -198,6 +198,25 @@ export function Planner({
     );
   return (
     <Sheet title="Weekly plan" close={close}>
+      {conflicts.map((key) => (
+        <Card key={key}>
+          <T kind="heading">{key.replace("/", " · ")}</T>
+          <T muted>
+            Two devices changed this meal. Choose which version to keep.
+          </T>
+          <Button
+            onPress={() => void resolveMeal(owner, key, false).catch(report)}
+          >
+            {"This phone · " + (meals[key]?.title ?? "Empty")}
+          </Button>
+          <Button
+            variant="secondary"
+            onPress={() => void resolveMeal(owner, key, true).catch(report)}
+          >
+            {"Cloud · " + (base[key]?.title ?? "Empty")}
+          </Button>
+        </Card>
+      ))}
       <Row style={{ justifyContent: "space-between" }}>
         <Tap
           label="Previous week"
@@ -362,9 +381,20 @@ export function Planner({
       {!recipes.length && (
         <T muted>Connect to load recipes or check your dietary filters.</T>
       )}
+      <Tap label="Sync meal plan" onPress={() => void syncMeals()}>
+        <T kind="label">
+          {conflicts.length
+            ? "Resolve meal conflicts"
+            : status === "offline"
+              ? "Saved locally · Tap to retry sync"
+              : status === "syncing"
+                ? "Syncing meals…"
+                : "Meals synced · Refresh"}
+        </T>
+      </Tap>
       <T muted kind="caption">
-        Saved on this phone. Matches use the last synced pantry and exclude
-        items dated before the meal. Ingredients aren’t reserved.
+        Matches use the last synced pantry and exclude items dated before the
+        meal. Ingredients aren’t reserved.
       </T>
     </Sheet>
   );
