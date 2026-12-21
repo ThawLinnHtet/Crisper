@@ -110,6 +110,7 @@ export const recipes = methods.flatMap(
       return {
         id: (first + "-" + kind).toLowerCase().replaceAll(" ", "-"),
         title: first + " " + kind,
+        servings: 2,
         timeMinutes,
         ingredients,
         tags,

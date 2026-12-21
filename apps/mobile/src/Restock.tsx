@@ -20,12 +20,14 @@ export function Restock({
     entries
       .filter((e) => e.checked)
       .slice(0, 50)
-      .map(({ id, name }) => ({
+      .map(({ id, name, quantity, unit }) => ({
         originalName: name,
         selected: true,
         item: {
           id,
           name,
+          quantity,
+          unit,
           category: aisle(name),
           expiresAt: null,
           shelfLifeDays: null,

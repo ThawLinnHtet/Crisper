@@ -122,7 +122,9 @@ The pantry highlights the scheduled meal for the current time of day. Otherwise 
 
 Apply Prisma migration `0004_meal_book` before deploying the API. Current and future plans and up to 60 recent cooking records sync to the signed-in account. Existing plans upload from the phone when it connects. Offline edits stay on the device until sync succeeds. Refresh the pantry to retry. If two phones change the same slot, open the planner and choose a version. Account deletion removes the cloud record and the current device’s local copy.
 
-**Pantry → Plan this week → Shop this week** compares the planned recipes with pantry entries usable on each meal date. It skips unavailable recipes, dietary exclusions, assumed staples and items already listed or checked. Review the proposed names before adding them. The list groups repeated needs by ingredient and shows the number of meals using it. Quantities remain a manual check. Tap **Shopping** on the pantry overview to open the list directly.
+**Pantry → Plan this week → Shop this week** lets you choose 1–8 servings per meal, initially two. Each of the 60 recipes has a measured base ingredient. Crisper combines those amounts, uses the earliest expiring eligible pantry batches first and shows what’s left to buy. For example, two pasta dinners for two need 360 g. With 0.25 kg available, the list suggests 110 g. Previewing the list leaves your pantry unchanged.
+
+**Check amounts** highlights flexible portions and pantry amounts that can’t be compared, such as a loaf versus slices. Review those yourself. Unavailable recipes, dietary exclusions, assumed staples and items already listed or checked are skipped. Changing servings affects this shopping preview only. Saved quantities stay on the shopping list until removed or restocked. Check what you actually bought in **Add to pantry** before saving. Apply migration `0005_shopping_amounts` before deploying the API.
 
 ## Android preview updates
 

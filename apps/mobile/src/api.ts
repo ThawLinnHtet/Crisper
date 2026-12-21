@@ -40,7 +40,22 @@ export type Recipe = {
   timeMinutes: number;
   servings: number;
 };
-export type Shopping = { id: string; name: string; checked: boolean };
+export type Shopping = {
+  id: string;
+  name: string;
+  checked: boolean;
+  quantity?: number | null;
+  unit?: string | null;
+};
+export function shoppingLabel({
+  name,
+  quantity,
+  unit,
+}: Pick<Shopping, "name" | "quantity" | "unit">) {
+  return quantity
+    ? name + " · " + [quantity, unit].filter(Boolean).join(" ")
+    : name;
+}
 export const account = create<{ session: Session | null; ready: boolean }>(
   () => ({ session: null, ready: false }),
 );
@@ -190,7 +205,7 @@ export async function exitAccount(remove = false) {
       "pantry-" + session.user.id,
       "local-reminder-" + session.user.id,
       "meals-" + session.user.id,
-        "scan-corrections-" + session.user.id,
+      "scan-corrections-" + session.user.id,
     ]);
   await remember(null);
 }

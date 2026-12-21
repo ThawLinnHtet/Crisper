@@ -431,11 +431,13 @@ test(
         .set(auth)
         .send({ preferences: [] })
         .expect(200);
-      await post("pantry", { name: "Eggs", expiresAt: today });
+      await post("pantry", { name: "Eggs", quantity: 4, expiresAt: today });
       await post("pantry", { name: "Tomatoes", expiresAt: today });
       await post("pantry", { name: "Tomato", expiresAt: after(today, 3) });
       const missing = (await weekly()).body.rows;
-      assert.deepEqual(missing, [{ name: "egg", uses: 1 }]);
+      assert.deepEqual(missing, [
+        { name: "egg", uses: 2, quantity: 4, unit: "pcs" },
+      ]);
       const purchases = await Promise.all([
         weekly(["egg", "unrelated"]),
         weekly(["egg"]),
@@ -444,6 +446,8 @@ test(
       const bought = (await get("shopping")).body.find(
         (i: any) => i.name === "egg",
       );
+      assert.equal(bought.quantity, 4);
+      assert.equal(bought.unit, "pcs");
       await check(bought.id);
       assert.equal((await weekly(["egg"])).body.count, 0);
       assert.ok(

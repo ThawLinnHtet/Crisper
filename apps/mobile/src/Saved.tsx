@@ -18,7 +18,15 @@ import {
   Pop,
   useMotion,
 } from "@crisper/ui";
-import { api, Profile, Recipe, report, Shopping, today } from "./api";
+import {
+  api,
+  Profile,
+  Recipe,
+  report,
+  Shopping,
+  shoppingLabel,
+  today,
+} from "./api";
 import { shoppingGroups } from "./aisles";
 import { Restock } from "./Restock";
 import { Detail } from "./Recipes";
@@ -238,7 +246,7 @@ export function Saved({
                           label={
                             (i.checked
                               ? "Return to list · "
-                              : "Mark as bought · ") + i.name
+                              : "Mark as bought · ") + shoppingLabel(i)
                           }
                           selected={i.checked}
                         >
@@ -266,7 +274,7 @@ export function Saved({
                                   : "none",
                               }}
                             >
-                              {i.name}
+                              {shoppingLabel(i)}
                             </T>
                           </Row>
                         </Tap>

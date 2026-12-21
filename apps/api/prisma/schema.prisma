@@ -122,6 +122,8 @@ model Shopping {
   id       String  @id @default(uuid())
   userId   String
   name     String
+  quantity Float?
+  unit     String?
   checked  Boolean @default(false)
   recipeId String?
   user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)

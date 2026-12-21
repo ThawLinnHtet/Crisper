@@ -1,14 +1,25 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Card, Chip, Sheet, T, useMotion, Skeleton } from "@crisper/ui";
-import { api, report } from "./api";
+import {
+  Button,
+  Card,
+  Chip,
+  Sheet,
+  T,
+  useMotion,
+  Skeleton,
+  Row,
+  Tap,
+} from "@crisper/ui";
+import { api, report, shoppingLabel } from "./api";
 import { mealBook } from "./mealBook";
 import { slots, mealKey } from "./mealPlan";
 import { pantry } from "./pantryStore";
 
 type Result = {
-  rows: { name: string; uses: number }[];
+  rows: { name: string; uses: number; quantity?: number; unit?: string }[];
+  check?: string[];
   listed: number;
   skipped: number;
   count: number;
@@ -36,9 +47,10 @@ export function WeekShopping({
     conflicts.some((k) => days.includes(k.slice(0, 10)));
   const [excluded, setExcluded] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [servings, setServings] = useState(2);
   const query = useQuery({
-    queryKey: ["shopping", "week", owner, plans],
-    queryFn: () => api<Result>("/shopping/week", "POST", { plans }),
+    queryKey: ["shopping", "week", owner, plans, servings],
+    queryFn: () => api<Result>("/shopping/week", "POST", { plans, servings }),
     enabled: !blocked && plans.length > 0,
     staleTime: 0,
   });
@@ -51,6 +63,7 @@ export function WeekShopping({
     try {
       const { count } = await api<Result>("/shopping/week", "POST", {
         plans,
+        servings,
         add: selected,
       });
       notify(
@@ -68,6 +81,34 @@ export function WeekShopping({
   }
   return (
     <Sheet title="Shop this week" close={close}>
+      {!blocked && plans.length > 0 && (
+        <Row style={{ justifyContent: "space-between", gap: 4 }}>
+          <T kind="label" style={{ flex: 1 }}>
+            Servings per meal
+          </T>
+          <Tap
+            label="Fewer servings"
+            disabled={busy || servings === 1}
+            onPress={() => setServings(servings - 1)}
+            style={{ alignItems: "center" }}
+          >
+            <T muted={servings === 1} kind="heading">
+              −
+            </T>
+          </Tap>
+          <T kind="heading">{servings}</T>
+          <Tap
+            label="More servings"
+            disabled={busy || servings === 8}
+            onPress={() => setServings(servings + 1)}
+            style={{ alignItems: "center" }}
+          >
+            <T muted={servings === 8} kind="heading">
+              +
+            </T>
+          </Tap>
+        </Row>
+      )}
       {blocked ? (
         <T>Sync pantry edits and resolve meal conflicts first.</T>
       ) : !plans.length ? (
@@ -86,9 +127,9 @@ export function WeekShopping({
               : "Nothing new to add"}
           </T>
           <T muted>
-            Checked {plans.length - result.skipped} meals against pantry dates.{" "}
-            {result.listed} already on the list or in the basket. Check
-            quantities before shopping.
+            {plans.length - result.skipped} planned · {result.listed} already
+            listed or in the basket. Amounts shown are what you still need after
+            using pantry stock.
           </T>
           {!!result.skipped && (
             <T muted>
@@ -98,10 +139,13 @@ export function WeekShopping({
           )}
           {!!result.rows.length && (
             <Card style={{ gap: 4 }}>
-              {result.rows.map(({ name, uses }) => (
+              {result.rows.map(({ name, uses, quantity, unit }) => (
                 <View key={name}>
                   <Chip
-                    name={name + (uses > 1 ? " · " + uses + " meals" : "")}
+                    name={
+                      shoppingLabel({ name, quantity, unit }) +
+                      (uses > 1 ? " · " + uses + " meals" : "")
+                    }
                     active={!excluded.includes(name)}
                     onPress={() =>
                       !busy &&
@@ -115,6 +159,16 @@ export function WeekShopping({
                 </View>
               ))}
             </Card>
+          )}
+          {!!result.check?.length && (
+            <View style={{ gap: 4 }}>
+              <T kind="label">Check amounts</T>
+              <T muted kind="caption">
+                {result.check.join(", ")}. Some recipes use flexible portions,
+                or the pantry amount can’t be matched. Check these before
+                shopping.
+              </T>
+            </View>
           )}
           {!!selected.length && (
             <Button busy={busy} onPress={() => void add()}>

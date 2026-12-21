@@ -11,16 +11,9 @@ import {
 } from "@nestjs/common";
 import { z } from "zod";
 import { db, Signed } from "./auth";
+import { weekNeeds } from "./weeklyAmounts";
 
-import {
-  dateAt,
-  draft,
-  id,
-  label,
-  prepare,
-  normalize,
-  staples,
-} from "./domain";
+import { dateAt, draft, id, label, prepare } from "./domain";
 // Limit merging to spelling variants. Recipe aliases such as "oil" and
 // "olive oil" are too broad for a shopping list.
 export function shoppingKey(value: string) {
@@ -73,14 +66,20 @@ export class Shopping {
       if (reopen.length)
         await tx.shopping.updateMany({
           where: { userId, id: { in: reopen } },
-          data: { checked: false, recipeId: recipeId ?? null },
+          data: {
+            checked: false,
+            recipeId: recipeId ?? null,
+            quantity: null,
+            unit: null,
+          },
         });
       return { count: add.length + reopen.length };
     });
   }
   @Post("week") week(@Req() { user }: Signed, @Body() data: unknown) {
-    const { plans, add } = z
+    const { plans, add, servings } = z
       .object({
+        servings: z.number().int().min(1).max(8).default(2),
         plans: z
           .array(z.object({ day: z.iso.date(), id: label }))
           .min(1)
@@ -95,18 +94,23 @@ export class Shopping {
         await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
       const recipes = await tx.recipe.findMany({
         where: { id: { in: plans.map((p) => p.id) } },
-        select: { id: true, tags: true, ingredients: true },
+        select: { id: true, tags: true, ingredients: true, servings: true },
       });
       const stock = await tx.item.findMany({
         where: { userId, status: "ACTIVE" },
-        select: { normalizedName: true, expiresAt: true },
+        select: {
+          normalizedName: true,
+          expiresAt: true,
+          quantity: true,
+          unit: true,
+        },
       });
       const listed = await tx.shopping.findMany({
         where: { userId },
         select: { name: true },
       });
       const onList = new Set(listed.map((i) => shoppingKey(i.name)));
-      const missing = new Map<string, { name: string; uses: number }>();
+      const eligible = [];
       let skipped = 0;
       for (const plan of plans) {
         const recipe = recipes.find((r) => r.id === plan.id);
@@ -118,37 +122,27 @@ export class Shopping {
           skipped++;
           continue;
         }
-        for (const name of recipe.ingredients) {
-          const match = normalize(name),
-            key = shoppingKey(name);
-          if (
-            staples.has(match) ||
-            stock.some(
-              (i) =>
-                i.normalizedName === match &&
-                (!i.expiresAt || i.expiresAt >= plan.day),
-            )
-          )
-            continue;
-          const row = missing.get(key) ?? { name, uses: 0 };
-          row.uses++;
-          missing.set(key, row);
-        }
+        eligible.push({ day: plan.day, recipe });
       }
-      const rows = [...missing]
-        .filter(([key]) => !onList.has(key))
-        .map(([, row]) => row);
+      const { rows: missing, check } = weekNeeds(eligible, stock, servings);
+      const rows = missing.filter((row) => !onList.has(shoppingKey(row.name)));
       // Recheck the pantry and basket when confirming. Only insert names the
       // shopper actually reviewed, even if more ingredients are now missing.
       const selected = rows.filter((r) => add?.includes(r.name));
       if (selected.length)
         await tx.shopping.createMany({
-          data: selected.map(({ name }) => ({ userId, name })),
+          data: selected.map(({ name, quantity, unit }) => ({
+            userId,
+            name,
+            quantity,
+            unit,
+          })),
         });
       return {
         rows,
         skipped,
-        listed: missing.size - rows.length,
+        check,
+        listed: missing.length - rows.length,
         count: selected.length,
       };
     });
@@ -190,11 +184,12 @@ export class Shopping {
     @Param("id") key: string,
     @Body() data: unknown,
   ) {
+    const patch = z
+      .object({ name: label.optional(), checked: z.boolean().optional() })
+      .parse(data);
     return db.shopping.update({
       where: { userId: user.id, id: id.parse(key) },
-      data: z
-        .object({ name: label.optional(), checked: z.boolean().optional() })
-        .parse(data),
+      data: patch.name ? { ...patch, quantity: null, unit: null } : patch,
     });
   }
   @Delete(":id") remove(@Req() { user }: Signed, @Param("id") key: string) {

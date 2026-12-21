@@ -1,0 +1,3 @@
+ALTER TABLE "Shopping"
+  ADD COLUMN "quantity" DOUBLE PRECISION,
+  ADD COLUMN "unit" TEXT;
