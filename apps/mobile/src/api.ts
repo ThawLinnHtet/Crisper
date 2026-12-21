@@ -190,6 +190,7 @@ export async function exitAccount(remove = false) {
       "pantry-" + session.user.id,
       "local-reminder-" + session.user.id,
       "meals-" + session.user.id,
+        "scan-corrections-" + session.user.id,
     ]);
   await remember(null);
 }

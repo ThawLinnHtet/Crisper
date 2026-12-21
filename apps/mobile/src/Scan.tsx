@@ -13,6 +13,15 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import { launchImageLibraryAsync } from "expo-image-picker";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import { randomUUID } from "expo-crypto";
+import Storage from "@react-native-async-storage/async-storage";
+import {
+  alreadySeen,
+  choices,
+  Correction,
+  learn,
+  qualityWarning,
+} from "./scanReview";
+import { aisle } from "./aisles";
 import {
   Arrival,
   Detection,
@@ -34,6 +43,7 @@ import Animated, { FadeIn, FadeInDown, ZoomIn } from "react-native-reanimated";
 import {
   Page,
   Button,
+  Chip,
   Card,
   Row,
   T,
@@ -48,7 +58,7 @@ import { api, base, token, Item, report } from "./api";
 import { EditItem } from "./Pantry";
 import { Barcode } from "./Barcode";
 import { InspectPhoto } from "./InspectPhoto";
-import { sync } from "./pantryStore";
+import { pantry, syncAfterMutation } from "./pantryStore";
 const reasons = {
   receipt: "Check this purchase and amount before selecting.",
   overlap: "Two names for the same spot. Check which fits.",
@@ -66,6 +76,7 @@ type Candidate = Pick<Item, "name" | "quantity" | "unit"> & {
   suggestedExpiry?: string;
   expiryText?: string;
   labelText?: string;
+  alternatives?: string[];
   reviewReason?: keyof typeof reasons;
 };
 type Found = Item &
@@ -74,9 +85,14 @@ type Found = Item &
     "box" | "suggestedExpiry" | "expiryText" | "reviewReason" | "labelText"
   > & {
     selected: boolean;
+    original?: string;
+    alternatives?: string[];
+    shelf: number;
     needsReview?: boolean;
   };
 type Status = { status: string; result: Candidate[]; error?: string };
+type Shelf = { id: string; uri: string; aspect: number };
+type Pending = { uri: string; aspect: number; blob: Blob; warning: string };
 function reviewHint(item: Found) {
   if (!item.needsReview) return "";
   return reasons[item.reviewReason ?? "uncertain"] ?? reasons.uncertain;
@@ -126,16 +142,43 @@ export function Scan({
     receipt = mode === "Receipt",
     closeUp = mode === "Label";
   const [stage, set] = useState<
-    "camera" | "upload" | "review" | "done" | "error"
+    "camera" | "quality" | "upload" | "review" | "done" | "error"
   >("camera");
   const [photo, setPhoto] = useState(""),
-    [scan, setScan] = useState(""),
+    [shelves, setShelves] = useState<Shelf[]>([]),
+    [active, setActive] = useState(0),
+    [pending, setPending] = useState<Pending>(),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
     [demo, setDemo] = useState<boolean>();
   const [items, update] = useState<Found[]>([]),
     [edit, setEdit] = useState<number | null>(null);
   const [inspect, setInspect] = useState(false);
+  const reviewList = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const stock = pantry((s) => s.items);
+  const owner = pantry((s) => s.owner);
+  const [history, setHistory] = useState<Correction[]>([]);
+  const historyKey = "scan-corrections-" + owner;
+  useEffect(() => {
+    let current = true;
+    setHistory([]);
+    if (owner)
+      void Storage.getItem(historyKey)
+        .then((raw) => {
+          if (current && raw) setHistory(JSON.parse(raw));
+        })
+        .catch(report);
+    return () => {
+      current = false;
+    };
+  }, [historyKey, owner]);
+  function showShelf(index: number) {
+    setPhoto(shelves[index].uri);
+    setAspect(shelves[index].aspect);
+    setActive(index);
+    set("review");
+    reviewList.current?.scrollTo({ y: 0, animated: false });
+  }
   function patchItem(item: Found, patch: Partial<Found>) {
     update((rows) =>
       rows.map((row) => (row.id === item.id ? { ...row, ...patch } : row)),
@@ -176,7 +219,6 @@ export function Scan({
       if (!source) return;
       if (!alive.current) return;
       setFound([]);
-      update([]);
       pulse("medium");
       set("upload");
       setPhoto(source.uri);
@@ -207,6 +249,49 @@ export function Scan({
       setAspect(result.width / result.height);
       if (blob.size > 5242880)
         throw Error("Photo is too large. Try another photo.");
+      if (!alive.current) return;
+      let warning = "";
+      try {
+        const thumb = await manipulateAsync(
+          result.uri,
+          [
+            {
+              resize:
+                result.width > result.height ? { width: 224 } : { height: 224 },
+            },
+          ],
+          { base64: true, compress: 0.95, format: SaveFormat.JPEG },
+        );
+        if (thumb.base64) warning = qualityWarning(thumb.base64);
+      } catch {
+        /* An unavailable thumbnail should never block scanning. */
+      }
+      const prepared = {
+        uri: result.uri,
+        aspect: result.width / result.height,
+        blob,
+        warning,
+      };
+      if (warning) {
+        setPending(prepared);
+        set("quality");
+        return;
+      }
+      await upload(prepared);
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Try another photo.");
+      set("error");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function upload({ uri, aspect, blob }: Pending) {
+    if (!alive.current) return;
+    setBusy(true);
+    setPending(undefined);
+    set("upload");
+    setMessage("Uploading photo…");
+    try {
       const { imageKey, url } = await api<{
         imageKey: string;
         url: string | null;
@@ -231,7 +316,6 @@ export function Scan({
         closeUp,
         receipt,
       });
-      setScan(scanId);
       const socket = io(base.replace(/\/v1$/, "") + "/scans", {
         auth: { token: token() },
         transports: ["websocket"],
@@ -260,21 +344,34 @@ export function Scan({
             pushed || (await api<Status>("/scans/" + scanId));
           if (status.status === "FAILED") throw Error(status.error);
           if (status.status === "DONE") {
-            update(
-              status.result.map(({ confidence, ...i }) => {
-                const needsReview =
-                  receipt || closeUp || !!i.needsReview || confidence < 0.8;
-                return {
-                  ...i,
-                  id: randomUUID(),
-                  needsReview,
-                  selected: !needsReview,
-                  expiresAt: null,
-                  shelfLifeDays: null,
-                  category: i.category || "Other",
-                };
-              }),
-            );
+            const added: Found[] = [];
+            for (const { confidence, ...i } of status.result) {
+              const needsReview =
+                receipt ||
+                closeUp ||
+                !!i.needsReview ||
+                confidence < 0.8 ||
+                !!i.alternatives?.length;
+              const prior = choices(i.name, history).prior;
+              const duplicate = alreadySeen(i.name, pantry.getState().items, [
+                ...items,
+                ...added,
+              ]);
+              added.push({
+                ...i,
+                shelf: shelves.length,
+                original: i.name,
+                id: randomUUID(),
+                needsReview,
+                selected: !needsReview && !duplicate && !prior,
+                expiresAt: null,
+                shelfLifeDays: null,
+                category: i.category || "Other",
+              });
+            }
+            update([...items, ...added]);
+            setActive(shelves.length);
+            setShelves([...shelves, { id: scanId, uri, aspect }]);
             set("review");
             return;
           }
@@ -296,24 +393,32 @@ export function Scan({
     if (!selected.length || busy) return;
     setBusy(true);
     try {
-      const saved = await api<Item[]>("/scans/" + scan + "/confirm", "POST", {
-        items: selected.map(
-          ({ name, category, quantity, unit, expiresAt }) => ({
-            name,
-            category,
-            quantity,
-            unit,
-            expiresAt,
-          }),
-        ),
-      });
+      const saved = await api<Item[]>(
+        "/scans/" + shelves[0].id + "/confirm",
+        "POST",
+        {
+          additionalScans: shelves.slice(1).map((s) => s.id),
+          items: selected.map(
+            ({ name, category, quantity, unit, expiresAt }) => ({
+              name,
+              category,
+              quantity,
+              unit,
+              expiresAt,
+            }),
+          ),
+        },
+      );
       confirmed.current = saved;
+      const learned = learn(history, selected);
+      if (owner && owner === pantry.getState().owner && learned !== history)
+        void Storage.setItem(historyKey, JSON.stringify(learned)).catch(report);
       if (!alive.current) {
-        void sync();
+        void syncAfterMutation();
         return;
       }
       set("done");
-      void sync();
+      void syncAfterMutation();
       await sleep(
         reduce ? duration.base : flightTime(saved.length) + duration.base,
       );
@@ -324,11 +429,19 @@ export function Scan({
       setBusy(false);
     }
   }
+  const adding = shelves.length > 0 && stage !== "review" && stage !== "done";
+  function leave() {
+    if (busy && stage !== "upload") return;
+    if (adding && !busy) {
+      setPending(undefined);
+      showShelf(active);
+    } else close();
+  }
   return (
     <Modal
       visible
       animationType="none"
-      onRequestClose={stage === "done" ? () => finish() : close}
+      onRequestClose={stage === "done" ? () => finish() : leave}
     >
       <Animated.View
         style={{ flex: 1, backgroundColor: c.bg }}
@@ -351,23 +464,27 @@ export function Scan({
               <T kind="title" style={{ flexShrink: 1 }}>
                 {stage === "review"
                   ? "Review items"
-                  : barcode
-                    ? "Scan a product"
-                    : receipt
-                      ? "Scan a receipt"
-                      : closeUp
-                        ? "Read a label"
-                        : "Scan my fridge"}
+                  : stage === "quality"
+                    ? "Check photo"
+                    : adding
+                      ? "Shelf " + (shelves.length + 1)
+                      : barcode
+                        ? "Scan a product"
+                        : receipt
+                          ? "Scan a receipt"
+                          : closeUp
+                            ? "Read a label"
+                            : "Scan my fridge"}
               </T>
               <Tap
-                label="Close scanner"
-                onPress={close}
+                label={adding && !busy ? "Back to review" : "Close scanner"}
+                onPress={leave}
                 style={{ alignItems: "center" }}
               >
                 <X color={c.text} />
               </Tap>
             </Row>
-            {stage === "camera" && (
+            {stage === "camera" && !adding && (
               <Row style={{ gap: 8 }}>
                 {["Photo", "Label", "Barcode", "Receipt"].map((name) => {
                   const active = mode === name;
@@ -401,7 +518,37 @@ export function Scan({
                 Demo scan · Uses sample ingredients
               </T>
             )}
-            {barcode ? (
+            {stage === "quality" && pending ? (
+              <ScrollView contentContainerStyle={{ gap: 12 }}>
+                <Image
+                  source={{ uri: pending.uri }}
+                  style={{
+                    height: 245,
+                    borderRadius: 20,
+                    backgroundColor: c.surface,
+                  }}
+                  resizeMode="contain"
+                />
+                <T>{pending.warning}</T>
+                <T muted kind="caption">
+                  No upload yet. Retaking won’t use a scan.
+                </T>
+                <Button
+                  onPress={() => {
+                    setPending(undefined);
+                    set("camera");
+                  }}
+                >
+                  Retake photo
+                </Button>
+                <Button
+                  variant="secondary"
+                  onPress={() => void upload(pending)}
+                >
+                  Use this photo
+                </Button>
+              </ScrollView>
+            ) : barcode ? (
               <Barcode manual={manual} added={() => done([], "Pantry")} />
             ) : stage === "camera" ? (
               <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 12 }}>
@@ -446,7 +593,7 @@ export function Scan({
                     ? "Photograph up to 40 grocery lines at a time. Cover names, addresses, payment and loyalty details before uploading."
                     : closeUp
                       ? "Fill the frame with one package. Keep the product name, net weight and expiry in focus and avoid glare."
-                      : "Scan one shelf at a time. Keep items apart. Try Label for a single package."}
+                      : "Scan up to 3 shelves together. Each photo uses one scan. Try Label for a single package."}
                 </T>
                 <T muted kind="caption">
                   {demo
@@ -462,11 +609,15 @@ export function Scan({
                     Take photo
                   </Button>
                 )}
-                <Button variant="secondary" onPress={() => void start(true)}>
+                <Button
+                  variant="secondary"
+                  busy={busy}
+                  onPress={() => void start(true)}
+                >
                   Choose from gallery
                 </Button>
-                <Button variant="ghost" onPress={manual}>
-                  Add manually
+                <Button variant="ghost" onPress={adding ? leave : manual}>
+                  {adding ? "Back to review" : "Add manually"}
                 </Button>
               </ScrollView>
             ) : stage === "error" ? (
@@ -476,8 +627,8 @@ export function Scan({
                     <Mascot mood="thinking" />
                     <T>{message}</T>
                     <Button onPress={() => set("camera")}>Try again</Button>
-                    <Button variant="ghost" onPress={manual}>
-                      Add manually
+                    <Button variant="ghost" onPress={adding ? leave : manual}>
+                      {adding ? "Back to review" : "Add manually"}
                     </Button>
                   </Card>
                 </ScanFailure>
@@ -501,8 +652,9 @@ export function Scan({
                   />
                   {stage === "upload" && <Viewfinder scanning />}
                   {stage === "review" &&
-                    items.map(({ id, box, selected }, index) => {
+                    items.map(({ id, box, selected, shelf }, index) => {
                       if (
+                        shelf !== active ||
                         !box ||
                         !selected ||
                         box.length !== 4 ||
@@ -594,19 +746,55 @@ export function Scan({
                         as expiry dates.
                       </T>
                     )}
+                    {!receipt && !closeUp && (
+                      <Row style={{ gap: 6 }}>
+                        {shelves.map((s, n) => (
+                          <Chip
+                            key={s.id}
+                            name={"Shelf " + (n + 1)}
+                            active={active === n}
+                            onPress={() => !busy && showShelf(n)}
+                          />
+                        ))}
+                        {shelves.length < 3 && (
+                          <Chip
+                            name="+ Shelf"
+                            active={false}
+                            onPress={() => !busy && set("camera")}
+                          />
+                        )}
+                      </Row>
+                    )}
                     <T kind="label">
-                      {items.length
-                        ? items.length +
-                          " found · " +
-                          selected.length +
-                          " selected"
-                        : "No items found. Try a closer photo."}
+                      {items.filter((i) => i.shelf === active).length +
+                        " here · " +
+                        selected.length +
+                        " selected in total"}
                     </T>
                     <ScrollView
+                      ref={reviewList}
                       pointerEvents={busy ? "none" : "auto"}
                       contentContainerStyle={{ gap: 8 }}
                     >
+                      {!items.some((i) => i.shelf === active) && (
+                        <T muted>No items found. Try a closer photo.</T>
+                      )}
                       {items.map((item, index) => {
+                        if (item.shelf !== active) return null;
+                        const duplicate = alreadySeen(
+                          item.name,
+                          stock,
+                          items.filter(
+                            (other, j) =>
+                              j !== index && (j < index || other.selected),
+                          ),
+                        );
+                        const { prior, suggestions } = choices(
+                          item.name,
+                          history,
+                          item.alternatives,
+                          !!item.needsReview && !receipt,
+                        );
                         const reason = reviewHint(item);
                         const suggestion = item.suggestedExpiry;
                         return (
@@ -694,6 +882,50 @@ export function Scan({
                                   <Trash2 size={19} color={c.textSecondary} />
                                 </Tap>
                               </Row>
+                              {!!duplicate && (
+                                <T kind="caption" muted>
+                                  {item.selected
+                                    ? "Possible duplicate · Saving as a separate batch."
+                                    : duplicate}
+                                </T>
+                              )}
+                              {!!suggestions.length && !item.selected && (
+                                <View style={{ gap: 4 }}>
+                                  <T muted kind="caption">
+                                    {prior
+                                      ? "Last correction on this device · " +
+                                        prior
+                                      : "Could it be one of these?"}
+                                  </T>
+                                  <Row style={{ flexWrap: "wrap", gap: 6 }}>
+                                    {suggestions.map((name) => (
+                                      <Chip
+                                        key={name}
+                                        name={name}
+                                        active={false}
+                                        onPress={() => {
+                                          const exists = alreadySeen(
+                                            name,
+                                            stock,
+                                            items.filter((i) => i !== item),
+                                          );
+                                          patchItem(item, {
+                                            name,
+                                            category: aisle(name),
+                                            needsReview: false,
+                                            reviewReason: undefined,
+                                            alternatives: [item.name],
+                                            selected: !exists,
+                                            expiresAt: null,
+                                            suggestedExpiry: undefined,
+                                            expiryText: undefined,
+                                          });
+                                        }}
+                                      />
+                                    ))}
+                                  </Row>
+                                </View>
+                              )}
                               {!!reason && !item.selected && (
                                 <Row style={{ gap: 6, paddingVertical: 4 }}>
                                   <CircleHelp
@@ -767,17 +999,30 @@ export function Scan({
                       >
                         Add missing item
                       </Button>
-                      <Button variant="ghost" onPress={() => set("camera")}>
-                        Try another photo
-                      </Button>
+                      {shelves.length === 1 && (
+                        <Button
+                          variant="ghost"
+                          onPress={() => {
+                            setShelves([]);
+                            update([]);
+                            set("camera");
+                          }}
+                        >
+                          Try another photo
+                        </Button>
+                      )}
                     </ScrollView>
-                    {!!selected.length && (
-                      <Button busy={busy} onPress={() => void confirm()}>
-                        {"Add " +
-                          selected.length +
-                          (selected.length === 1 ? " item" : " items") +
-                          " to pantry"}
-                      </Button>
+                    {selected.length > 50 ? (
+                      <T>Choose at most 50 items across the shelves.</T>
+                    ) : (
+                      !!selected.length && (
+                        <Button busy={busy} onPress={() => void confirm()}>
+                          {"Add " +
+                            selected.length +
+                            (selected.length === 1 ? " item" : " items") +
+                            " to pantry"}
+                        </Button>
+                      )
                     )}
                     {edit !== null && (
                       <EditItem
@@ -788,6 +1033,8 @@ export function Scan({
                           const draft = [...items];
                           draft[edit] = {
                             ...i,
+                            original: items[edit]?.original,
+                            shelf: active,
                             selected: true,
                             box: items[edit]?.box,
                             ...(i.name === items[edit]?.name && !i.expiresAt

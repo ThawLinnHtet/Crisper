@@ -390,6 +390,34 @@ test(
       assert.equal(first.body.length, 1);
       assert.equal(first.body[0].id, second.body[0].id);
       assert.equal(first.body[0].expiresAt, null);
+      const shelf = async (userId: string) =>
+        (
+          await db.scan.create({
+            data: {
+              userId,
+              imageKey: randomUUID(),
+              status: "DONE",
+              result: [],
+            },
+          })
+        ).id;
+      const primary = await shelf(original.user.id),
+        secondShelf = await shelf(original.user.id),
+        foreign = await shelf(other.user.id);
+      const saveShelves = (additionalScans: string[]) =>
+        client
+          .post("/v1/scans/" + primary + "/confirm")
+          .set(auth)
+          .send({
+            items: [{ name: "Papaya" }, { name: "Guava" }],
+            additionalScans,
+          });
+      await saveShelves([secondShelf, foreign]).expect(400);
+      assert.equal((await get("scans/" + secondShelf)).body.confirmedAt, null);
+      const merged = await saveShelves([secondShelf]).expect(201);
+      assert.equal(merged.body.length, 2);
+      assert.ok((await get("scans/" + secondShelf)).body.confirmedAt);
+      assert.deepEqual((await saveShelves([secondShelf])).body, merged.body);
       const weekly = (add?: string[]) =>
         post("shopping/week", {
           plans: [

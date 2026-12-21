@@ -104,6 +104,9 @@ Set `CRISPER_INVITED_EMAILS` on the API to the comma-separated addresses, includ
 
 ## Restocking, package labels and guided cooking
 
+- **Scan → Photo** checks a small thumbnail on your phone for darkness and low detail. Retake before uploading or continue. Tap **+ Shelf** in review to include up to three photos in a single save. Each upload uses one scan. Switch shelves to check selected items, up to 50 total. Repeats in your cached pantry or earlier photos start unchecked. Selecting a repeat creates another batch.
+- Tap a suggested alternative or edit a name. Crisper remembers up to 60 confirmed name corrections per account on this device, without photos, amounts or dates. Suggestions never silently replace a detection. Deleting the account clears its corrections on the current device.
+
 - In **Scan → Receipt**, cover personal and payment information before photographing up to 40 grocery lines at a time. The image goes to the API and Groq using the same daily limits as fridge and package scans. The review starts with purchases unchecked. Verify names and amounts, add any missed lines and select what to save. Purchase dates never set pantry expiry dates.
 
 - In **Saved → Shopping**, check off purchases, tap **Add to pantry**, and review up to 50 entries at once. Tap a name to exclude it or **Edit** to set the quantity, unit and date. Each purchase becomes a separate pantry entry. If the basket changed on another device, refresh the list and review it again.

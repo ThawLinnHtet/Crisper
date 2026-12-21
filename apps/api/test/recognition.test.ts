@@ -66,6 +66,20 @@ test("only recognizable foods get selected automatically", () => {
   assert.equal(items[1].unit, undefined);
 });
 
+test("uncounted foods and competing guesses stay unchecked even with high confidence", () => {
+  const rows = scan(
+    { name: "bread", basis: "visible", confidence: 0.99 },
+    {
+      name: "pear",
+      basis: "visible",
+      quantity: 1,
+      confidence: 0.96,
+      alternatives: ["Apple"],
+    },
+  );
+  assert.ok(rows.every((row) => row.needsReview));
+  assert.deepEqual(rows[1].alternatives, ["Apple"]);
+});
 test("printed sizes need review and cannot turn into guessed weights", () => {
   const [milk] = scan({
     ...product,

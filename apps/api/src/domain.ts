@@ -65,6 +65,7 @@ export const detection = draft.omit({ expiresAt: true }).extend({
     .catch("uncertain"),
   sizeLabel: label.optional().catch(undefined),
   labelText: label.optional().catch(undefined),
+  alternatives: z.array(label).max(2).optional().catch(undefined),
   unit: label.optional().catch(undefined),
   confidence: z.number().min(0).max(1),
   quantity: z.number().int().positive().max(100000).optional().catch(undefined),

@@ -137,7 +137,12 @@ export function reviewItems(items: Reading[]) {
               ? "size"
               : basis === "label" || labelText || sizeLabel
                 ? "label"
-                : undefined;
+                : basis === "visible" &&
+                    (!count.quantity ||
+                      item.confidence < 0.9 ||
+                      item.alternatives?.length)
+                  ? "uncertain"
+                  : undefined;
     const date = !multiple && !overlap && printedDate(expiryLabel);
     return {
       ...item,
