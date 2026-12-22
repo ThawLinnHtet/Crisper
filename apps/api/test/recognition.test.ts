@@ -1,7 +1,24 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseDetections } from "../src/recognition";
+import { parseDetections, readExpiry } from "../src/recognition";
 import { draft, normalize } from "../src/domain";
+test("date-only scans require one explicit complete expiry line without guessing", () => {
+  const read = (...lines: string[]) => readExpiry(JSON.stringify({ lines }));
+  for (const bad of [
+    "MFG 2027-03-30",
+    "Best before 2027-03-30",
+    "03/30/2027",
+    "EXP 05/06/2027",
+    "EXP 2027-02-29",
+    "EXP 31-12-27",
+    "EXP 2027-12-31 Batch 2",
+  ])
+    assert.deepEqual(read(bad), []);
+  assert.deepEqual(read("EXP 2027-12-31", "EXP 2028-01-01"), []);
+  assert.deepEqual(read(), []);
+  assert.equal(read("သက်တမ်းကုန်ဆုံးရက် ၃၁/၁၂/၂၀၂၇")[0].suggestedExpiry, "2027-12-31");
+  assert.equal(read("Use by 29 Feb 2028")[0].expiryText, "Use by 29 Feb 2028");
+});
 
 test("package close-ups preserve original words, Myanmar digits and explicit dates for review", () => {
   const row = {

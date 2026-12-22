@@ -173,6 +173,38 @@ test(
         .set("Authorization", "Bearer " + other.access)
         .expect(200, { count: 0 });
       assert.equal((await get("recipes/spinach-omelette")).body.have.length, 0);
+      const dateEdit = (
+        previousExpiry: string | null,
+        expiresAt: string | null,
+      ) =>
+        client
+          .patch("/v1/pantry/" + item.id)
+          .set(auth)
+          .send({ previousExpiry, expiresAt });
+      await dateEdit(item.expiresAt, null).expect(200);
+      await dateEdit(item.expiresAt, null).expect(200);
+      await dateEdit(item.expiresAt, after(today, 3)).expect(409);
+      const dated = await dateEdit(null, today).expect(200);
+      assert.equal(dated.body.name, "Eggs");
+      assert.equal(dated.body.id, item.id);
+      assert.equal((await get("pantry")).body.length, 1);
+      const dateUpload = (await post("scans/upload-url", { size: 3 })).body;
+      await client
+        .put("/v1/scans/image/" + dateUpload.imageKey)
+        .set(auth)
+        .type("image/jpeg")
+        .send(Buffer.from([255, 216, 255]))
+        .expect(200);
+      const dateJob = (
+        await post("scans", { imageKey: dateUpload.imageKey, dateOnly: true })
+      ).body;
+      await new Promise((r) => setTimeout(r, 1200));
+      const expiry = (await get("scans/" + dateJob.scanId)).body;
+      assert.equal(expiry.result[0].suggestedExpiry, "2027-12-21");
+      assert.equal(expiry.confirmedAt, null);
+      const originalBatch = (await get("pantry")).body;
+      assert.equal(originalBatch.length, 1);
+      assert.equal(originalBatch[0].expiresAt, today);
       await client
         .patch("/v1/pantry/" + item.id)
         .set(auth)
