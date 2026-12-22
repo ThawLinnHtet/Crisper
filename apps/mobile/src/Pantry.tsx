@@ -1,7 +1,13 @@
 import { Insights } from "./Insights";
 import React, { useState } from "react";
 import { Alert, View } from "react-native";
-import { Camera, Plus, ChevronRight } from "lucide-react-native";
+import {
+  Camera,
+  Plus,
+  ChevronRight,
+  CalendarDays,
+  CalendarClock,
+} from "lucide-react-native";
 import { randomUUID } from "expo-crypto";
 import Animated, { FadeInDown, FadeOut, FadeIn } from "react-native-reanimated";
 import {
@@ -24,8 +30,11 @@ import {
 } from "@crisper/ui";
 import { days, Item, report, Profile } from "./api";
 import { MealCard } from "./MealCard";
+import { isDate } from "./expiry";
+import { QuickDates } from "./QuickDates";
 import {
   changeItem,
+  changeExpiry,
   pantry,
   sync,
   itemKey,
@@ -47,6 +56,7 @@ export function EditItem({
   close,
   review,
   suggestedExpiry,
+  dateScanner,
 }: {
   item?: Item;
   initial?: Pick<Item, "name" | "quantity" | "unit">;
@@ -54,6 +64,7 @@ export function EditItem({
   close: () => void;
   review?: (i: Item) => void;
   suggestedExpiry?: string;
+  dateScanner?: (choose: (value: string) => void) => React.ReactNode;
 }) {
   const { notify, pulse } = useMotion();
   const [saving, setSaving] = useState(false);
@@ -75,12 +86,7 @@ export function EditItem({
       return setError("Use a name and keep each field under 81 characters.");
     if (qty && !(Number(qty) > 0 && Number(qty) <= 100000))
       return setError("Enter a positive quantity.");
-    if (
-      date &&
-      (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-        !Number.isFinite(Date.parse(date)) ||
-        new Date(date).toISOString().slice(0, 10) !== date)
-    )
+    if (date && !isDate(date))
       return setError("Enter a valid date in YYYY-MM-DD format.");
     const next = {
       id: item?.id || randomUUID(),
@@ -100,7 +106,15 @@ export function EditItem({
     }
     setSaving(true);
     try {
-      await changeItem(next, item ? "edit" : "add");
+      if (
+        item &&
+        next.name === item.name &&
+        next.category === item.category &&
+        next.quantity === (item.quantity ?? null) &&
+        next.unit === (item.unit ?? null)
+      )
+        await changeExpiry(item, next.expiresAt);
+      else await changeItem(next, item ? "edit" : "add");
       close();
       if (!item) added?.();
       notify(item ? "Changes saved" : next.name + " added to pantry");
@@ -170,13 +184,17 @@ export function EditItem({
         onChangeText={setCategory}
         placeholder="Leafy greens"
       />
-      <Field
-        label="Expiry date (optional)"
+      <QuickDates
         value={date}
-        onChangeText={setDate}
-        placeholder="YYYY-MM-DD"
-        maxLength={10}
+        choose={(v) => {
+          setDate(v);
+          setError("");
+        }}
       />
+      {dateScanner?.((v) => {
+        setDate(v);
+        setError("");
+      })}
       {suggestedExpiry && !date && name === item?.name && (
         <Button variant="secondary" onPress={() => setDate(suggestedExpiry)}>
           {"Use date from label · " + suggestedExpiry}
@@ -210,6 +228,7 @@ export function Pantry({
   shopping,
   add,
   scan,
+  openExpiry,
   newest = [],
 }: {
   newest?: string[];
@@ -217,6 +236,7 @@ export function Pantry({
   shopping: () => void;
   add: (item?: Item) => void;
   scan: () => void;
+  openExpiry: (section: "calendar" | "review") => void;
 }) {
   const { items, offline, writes, ready, syncedAt, syncing } = pantry();
   const last = syncedAt
@@ -228,6 +248,7 @@ export function Pantry({
       })
     : "";
   const issues = writes.filter((w) => w.problem);
+  const missing = items.filter((i) => !i.expiresAt).length;
   const c = useColors(),
     { reduced } = useMotion();
   const ordered = [...items].sort((a, b) =>
@@ -291,6 +312,48 @@ export function Pantry({
             </Tap>
           </View>
           <Insights />
+        </Row>
+      )}
+      {ready && items.length > 0 && (
+        <Row style={{ gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <Tap
+              label="Expiry calendar"
+              onPress={() => openExpiry("calendar")}
+              style={{
+                backgroundColor: c.tab.pillBg,
+                borderRadius: 18,
+                paddingHorizontal: 12,
+              }}
+            >
+              <Row style={{ justifyContent: "center", gap: 7 }}>
+                <CalendarDays color={c.tab.pillFg} size={19} />
+                <T kind="label" style={{ color: c.tab.pillFg, flexShrink: 1 }}>
+                  Expiry calendar
+                </T>
+              </Row>
+            </Tap>
+          </View>
+          {!!missing && (
+            <View style={{ flex: 1 }}>
+              <Tap
+                label={"Review missing dates, " + missing}
+                onPress={() => openExpiry("review")}
+                style={{
+                  backgroundColor: c.surface,
+                  borderRadius: 18,
+                  paddingHorizontal: 10,
+                }}
+              >
+                <Row style={{ justifyContent: "center", gap: 6 }}>
+                  <CalendarClock size={19} color={c.text} />
+                  <T kind="label" style={{ flexShrink: 1 }}>
+                    Review dates · {missing}
+                  </T>
+                </Row>
+              </Tap>
+            </View>
+          )}
         </Row>
       )}
       {ready && <MealCard user={user} shopping={shopping} />}

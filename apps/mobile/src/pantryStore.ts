@@ -207,3 +207,29 @@ export async function changeItem(
   });
   void sync();
 }
+
+export async function changeExpiry(item: Item, expiresAt: string | null) {
+  const owner = account.getState().session?.user.id;
+  if (!owner || !current(owner)) throw Error("Sign in again.");
+  await serialize(async () => {
+    if (!current(owner)) throw Error("Account changed. Reopen the pantry.");
+    const { items, writes } = pantry.getState();
+    const currentItem = items.find((i) => i.id === item.id);
+    if (!currentItem || currentItem.expiresAt !== item.expiresAt)
+      throw Error("This item changed. Open it again to check its date.");
+    if (expiresAt === item.expiresAt) return;
+    const write = {
+      name: currentItem.name,
+      path: "/pantry/" + item.id,
+      method: "PATCH",
+      body: { expiresAt, previousExpiry: item.expiresAt },
+    };
+    await save(owner, {
+      items: items.map((i) =>
+        i.id === item.id ? { ...i, expiresAt, shelfLifeDays: null } : i,
+      ),
+      writes: [...writes, write],
+    });
+  });
+  void sync();
+}

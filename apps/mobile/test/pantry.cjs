@@ -44,6 +44,7 @@ const {
   sync,
   pantry,
   changeItem,
+  changeExpiry,
   resolveChange,
 } = require("../src/pantryStore.ts");
 const item = (id) => ({ id, name: id, expiresAt: null, category: "Produce" });
@@ -94,4 +95,32 @@ test("offline edits survive reload, resolve independently and stay with their ow
   assert.equal(state().items.length, 2);
   assert.equal(state().writes.length, 0);
   assert.equal(JSON.parse(disk.get("pantry-two")).writes.length, 1);
+});
+test("offline date changes patch one existing batch and preserve unrelated server changes", async () => {
+  remote.clear();
+  remote.set("pear", { ...item("pear"), quantity: 2 });
+  remote.set("lime", item("lime"));
+  online = true;
+  account.setState({ session: { user: { id: "date-owner" } } });
+  await load("date-owner");
+  online = false;
+  const original = state().items.find((i) => i.id === "pear");
+  await changeExpiry(original, "2027-01-02");
+  await assert.rejects(changeExpiry(original, "2027-02-03"), /item changed/);
+  await sync();
+  await load("date-owner");
+  assert.equal(state().items.length, 2);
+  const write = state().writes[0];
+  assert.equal(write.path, "/pantry/pear");
+  assert.equal(write.method, "PATCH");
+  assert.deepEqual(write.body, {
+    expiresAt: "2027-01-02",
+    previousExpiry: null,
+  });
+  remote.get("pear").quantity = 1;
+  online = true;
+  await sync();
+  assert.equal(remote.get("pear").quantity, 1);
+  assert.equal(remote.get("pear").expiresAt, "2027-01-02");
+  assert.equal(remote.size, 2);
 });

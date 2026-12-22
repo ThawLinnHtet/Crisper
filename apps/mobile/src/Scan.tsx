@@ -112,11 +112,24 @@ export function Scan({
   close,
   done,
   manual,
+  dateTarget,
+  useDate,
 }: {
   close: () => void;
-  done: (ids: string[], destination: Page) => void;
-  manual: () => void;
-}) {
+} & (
+  | {
+      done: (ids: string[], destination: Page) => void;
+      manual: () => void;
+      dateTarget?: never;
+      useDate?: never;
+    }
+  | {
+      dateTarget: string;
+      useDate: (date: string) => void;
+      done?: never;
+      manual?: never;
+    }
+)) {
   const camera = useRef<CameraView>(null),
     alive = useRef(true);
   const [perm, request] = useCameraPermissions();
@@ -129,7 +142,7 @@ export function Scan({
     if (!alive.current) return;
     alive.current = false;
     const ids = confirmed.current.map((i) => i.id);
-    done(ids, destination);
+    done?.(ids, destination);
     notify(
       ids.length === 1
         ? "1 item added to pantry"
@@ -137,7 +150,7 @@ export function Scan({
     );
   }
 
-  const [mode, setMode] = useState("Photo");
+  const [mode, setMode] = useState(useDate ? "Label" : "Photo");
   const barcode = mode === "Barcode",
     receipt = mode === "Receipt",
     closeUp = mode === "Label";
@@ -313,6 +326,7 @@ export function Scan({
       );
       const { scanId } = await api<{ scanId: string }>("/scans", "POST", {
         imageKey,
+        dateOnly: !!useDate,
         closeUp,
         receipt,
       });
@@ -390,7 +404,7 @@ export function Scan({
     }
   }
   async function confirm() {
-    if (!selected.length || busy) return;
+    if (useDate || !selected.length || busy) return;
     setBusy(true);
     try {
       const saved = await api<Item[]>(
@@ -430,6 +444,7 @@ export function Scan({
     }
   }
   const adding = shelves.length > 0 && stage !== "review" && stage !== "done";
+  const reading = items.length === 1 ? items[0] : undefined;
   function leave() {
     if (busy && stage !== "upload") return;
     if (adding && !busy) {
@@ -462,19 +477,21 @@ export function Scan({
           >
             <Row style={{ justifyContent: "space-between" }}>
               <T kind="title" style={{ flexShrink: 1 }}>
-                {stage === "review"
-                  ? "Review items"
-                  : stage === "quality"
-                    ? "Check photo"
-                    : adding
-                      ? "Shelf " + (shelves.length + 1)
-                      : barcode
-                        ? "Scan a product"
-                        : receipt
-                          ? "Scan a receipt"
-                          : closeUp
-                            ? "Read a label"
-                            : "Scan my fridge"}
+                {useDate
+                  ? "Scan expiry date"
+                  : stage === "review"
+                    ? "Review items"
+                    : stage === "quality"
+                      ? "Check photo"
+                      : adding
+                        ? "Shelf " + (shelves.length + 1)
+                        : barcode
+                          ? "Scan a product"
+                          : receipt
+                            ? "Scan a receipt"
+                            : closeUp
+                              ? "Read a label"
+                              : "Scan my fridge"}
               </T>
               <Tap
                 label={adding && !busy ? "Back to review" : "Close scanner"}
@@ -484,7 +501,7 @@ export function Scan({
                 <X color={c.text} />
               </Tap>
             </Row>
-            {stage === "camera" && !adding && (
+            {stage === "camera" && !adding && !useDate && (
               <Row style={{ gap: 8 }}>
                 {["Photo", "Label", "Barcode", "Receipt"].map((name) => {
                   const active = mode === name;
@@ -515,7 +532,9 @@ export function Scan({
             )}
             {demo && !barcode && (
               <T kind="label" muted>
-                Demo scan · Uses sample ingredients
+                {useDate
+                  ? "Demo scan · Uses a sample date"
+                  : "Demo scan · Uses sample ingredients"}
               </T>
             )}
             {stage === "quality" && pending ? (
@@ -549,7 +568,10 @@ export function Scan({
                 </Button>
               </ScrollView>
             ) : barcode ? (
-              <Barcode manual={manual} added={() => done([], "Pantry")} />
+              <Barcode
+                manual={manual ?? close}
+                added={() => done?.([], "Pantry")}
+              />
             ) : stage === "camera" ? (
               <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 12 }}>
                 {perm?.granted ? (
@@ -572,8 +594,11 @@ export function Scan({
                   <Card>
                     <Mascot mood="thinking" size={108} />
                     <T>
-                      Use your camera to identify groceries. You’ll review them
-                      before saving.
+                      {useDate
+                        ? "Use your camera to check the expiry line on " +
+                          dateTarget +
+                          "."
+                        : "Use your camera to identify groceries. You’ll review them before saving."}
                     </T>
                     {perm?.canAskAgain === false && Platform.OS !== "web" ? (
                       <Button
@@ -589,11 +614,15 @@ export function Scan({
                   </Card>
                 )}
                 <T muted kind="caption">
-                  {receipt
-                    ? "Photograph up to 40 grocery lines at a time. Cover names, addresses, payment and loyalty details before uploading."
-                    : closeUp
-                      ? "Fill the frame with one package. Keep the product name, net weight and expiry in focus and avoid glare."
-                      : "Scan up to 3 shelves together. Each photo uses one scan. Try Label for a single package."}
+                  {useDate
+                    ? "Frame the complete EXP or Use By line for " +
+                      dateTarget +
+                      ", including the four-digit year. One photo uses one scan."
+                    : receipt
+                      ? "Photograph up to 40 grocery lines at a time. Cover names, addresses, payment and loyalty details before uploading."
+                      : closeUp
+                        ? "Fill the frame with one package. Keep the product name, net weight and expiry in focus and avoid glare."
+                        : "Scan up to 3 shelves together. Each photo uses one scan. Try Label for a single package."}
                 </T>
                 <T muted kind="caption">
                   {demo
@@ -616,8 +645,15 @@ export function Scan({
                 >
                   Choose from gallery
                 </Button>
-                <Button variant="ghost" onPress={adding ? leave : manual}>
-                  {adding ? "Back to review" : "Add manually"}
+                <Button
+                  variant="ghost"
+                  onPress={adding ? leave : (manual ?? close)}
+                >
+                  {useDate
+                    ? "Enter date manually"
+                    : adding
+                      ? "Back to review"
+                      : "Add manually"}
                 </Button>
               </ScrollView>
             ) : stage === "error" ? (
@@ -627,8 +663,15 @@ export function Scan({
                     <Mascot mood="thinking" />
                     <T>{message}</T>
                     <Button onPress={() => set("camera")}>Try again</Button>
-                    <Button variant="ghost" onPress={adding ? leave : manual}>
-                      {adding ? "Back to review" : "Add manually"}
+                    <Button
+                      variant="ghost"
+                      onPress={adding ? leave : (manual ?? close)}
+                    >
+                      {useDate
+                        ? "Enter date manually"
+                        : adding
+                          ? "Back to review"
+                          : "Add manually"}
                     </Button>
                   </Card>
                 </ScanFailure>
@@ -639,7 +682,8 @@ export function Scan({
                   onLayout={(e) => setFrame(e.nativeEvent.layout)}
                   style={{
                     flex: stage === "upload" ? 1 : undefined,
-                    height: stage === "review" ? 140 : undefined,
+                    height:
+                      stage === "review" ? (useDate ? 196 : 140) : undefined,
                     overflow: "hidden",
                     borderRadius: 20,
                     backgroundColor: c.surface,
@@ -738,6 +782,46 @@ export function Scan({
                       </ScrollView>
                     )}
                   </View>
+                ) : useDate ? (
+                  <ScrollView contentContainerStyle={{ gap: 12 }}>
+                    <T kind="heading">{dateTarget}</T>
+                    {reading?.suggestedExpiry && reading.expiryText ? (
+                      <>
+                        <Card>
+                          <T muted>Read from label</T>
+                          <T>{reading.expiryText}</T>
+                          <T kind="title">{reading.suggestedExpiry}</T>
+                          <T muted kind="caption">
+                            Check the printed date and package. You’ll still
+                            need to save your change.
+                          </T>
+                        </Card>
+                        <Button
+                          onPress={() => useDate(reading.suggestedExpiry!)}
+                        >
+                          Use this date
+                        </Button>
+                      </>
+                    ) : (
+                      <T>
+                        No clear expiry line found. Try a closer photo or leave
+                        the date unknown.
+                      </T>
+                    )}
+                    <Button
+                      variant="secondary"
+                      onPress={() => {
+                        setShelves([]);
+                        update([]);
+                        set("camera");
+                      }}
+                    >
+                      Try another photo
+                    </Button>
+                    <Button variant="ghost" onPress={close}>
+                      Enter date manually
+                    </Button>
+                  </ScrollView>
                 ) : (
                   <>
                     {receipt && (

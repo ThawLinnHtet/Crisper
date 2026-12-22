@@ -23,6 +23,7 @@ import {
 } from "@crisper/ui";
 import { Welcome } from "../src/Welcome";
 import { Pantry, EditItem } from "../src/Pantry";
+import { ExpiryCalendar, ScanDate } from "../src/ExpiryCalendar";
 import { Recipes } from "../src/Recipes";
 import { Saved } from "../src/Saved";
 import { Profile } from "../src/Profile";
@@ -48,6 +49,7 @@ export default function Home() {
     [haptics, setHaptics] = useState(true),
     [seen, setSeen] = useState<boolean>();
   const [scanKey, setScanKey] = useState(0);
+  const [expiry, setExpiry] = useState<"calendar" | "review">();
   const [shoppingFirst, setShoppingFirst] = useState(false);
   const [newest, setNewest] = useState<string[]>([]);
   useEffect(() => {
@@ -80,6 +82,7 @@ export default function Home() {
   }, []);
   useEffect(() => {
     setEdit(undefined);
+    setExpiry(undefined);
     setScan(false);
     change("Pantry");
     hide(false);
@@ -107,12 +110,17 @@ export default function Home() {
     });
     function tapped(r: NotificationResponse | null) {
       const data = r?.notification.request.content.data;
-      if (data?.expiringOnly && (!data.owner || data.owner === user?.id)) {
+      if (
+        user &&
+        ((data?.reviewDates && data.owner === user.id) ||
+          (data?.expiringOnly && (!data.owner || data.owner === user.id)))
+      ) {
         setEdit(undefined);
         setScan(false);
         scroll.current?.scrollTo({ y: 0, animated: false });
-        change("Recipes");
-        setUrgent(true);
+        change(data.reviewDates ? "Pantry" : "Recipes");
+        setExpiry(data.reviewDates ? "review" : undefined);
+        setUrgent(!data.reviewDates);
         hide(false);
         notifications?.clearLastNotificationResponse();
       }
@@ -244,6 +252,7 @@ export default function Home() {
                   {page === "Pantry" && (
                     <Pantry
                       user={user}
+                      openExpiry={setExpiry}
                       shopping={() => navigate("Saved", true)}
                       newest={newest}
                       add={(i) => setEdit(i || null)}
@@ -277,9 +286,24 @@ export default function Home() {
                 change={navigate}
                 hidden={hidden || keyboardOpen}
               />
+              {expiry && (
+                <ExpiryCalendar
+                  key={expiry}
+                  initial={expiry}
+                  user={user}
+                  close={() => setExpiry(undefined)}
+                />
+              )}
               {edit !== undefined && (
                 <EditItem
                   item={edit || undefined}
+                  dateScanner={
+                    edit
+                      ? (choose) => (
+                          <ScanDate name={edit.name} choose={choose} />
+                        )
+                      : undefined
+                  }
                   close={() => setEdit(undefined)}
                 />
               )}

@@ -36,6 +36,7 @@ import { pantry, itemKey, syncAfterMutation } from "./pantryStore";
 import { Guide, Usage } from "./Cooking";
 import { mealBook, logMeal } from "./mealBook";
 import { currentSlot, rankedMeals } from "./mealPlan";
+import { rescueRecipes } from "./expiry";
 export const toggle = (values: string[], item: string) =>
   values.includes(item) ? values.filter((v) => v !== item) : [...values, item];
 export function Filters({ user }: { user: Profile }) {
@@ -533,6 +534,7 @@ export function Recipes({
     queryFn: () => api<Recipe[]>("/recipes/suggestions?showAll=true"),
   });
   const recipes = query.data ?? [];
+  const stock = pantry((s) => s.items);
   const history = mealBook((s) => s.history);
   const modes: Record<string, Recipe[]> = {
     "For you": rankedMeals(
@@ -545,9 +547,9 @@ export function Recipes({
     "Almost ready": recipes.filter(
       (r) => r.need.length > 0 && r.need.length <= 2 && r.have.length,
     ),
-    "Use first": recipes
-      .filter((r) => r.expiring.length)
-      .sort((a, b) => b.expiring.length - a.expiring.length),
+    "Use first": rescueRecipes(recipes, stock, today()).map(
+      ({ recipe }) => recipe,
+    ),
     All: recipes,
   };
   const active = urgent ? "Use first" : mode;
