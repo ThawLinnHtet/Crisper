@@ -9,6 +9,31 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export const localDay = (date: Date) =>
   [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join("-");
 
+// Keep a short rolling schedule so an abandoned pantry can't notify forever.
+export function planDateReviews(items: Pick<Item, "expiresAt">[], now: Date) {
+  if (!items.some((i) => !i.expiresAt)) return [];
+  const next = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + ((7 - now.getDay()) % 7),
+    10,
+  );
+  if (next <= now) next.setDate(next.getDate() + 7);
+  return Array.from({ length: 4 }, (_, i) => {
+    const date = new Date(
+      next.getFullYear(),
+      next.getMonth(),
+      next.getDate() + 7 * i,
+      10,
+    );
+    return {
+      day: localDay(date),
+      at: date.getTime(),
+      body: "Some groceries have no expiry date. Check their labels when you have a moment.",
+    };
+  });
+}
+
 // Walk calendar dates, not 24-hour intervals, across daylight saving changes.
 export function planReminders(
   items: Pick<Item, "name" | "expiresAt">[],

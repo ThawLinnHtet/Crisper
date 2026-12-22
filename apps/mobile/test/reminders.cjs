@@ -97,4 +97,36 @@ test("local reminders survive refresh without duplication and cancel after pantr
   assert.equal(pending.size, 3);
   await refreshReminders({ ...enable, time: null });
   assert.equal(pending.size, 0);
+  state.items = [item("Milk", null), item("Eggs", "2099-12-12")];
+  await refreshReminders(enable);
+  assert.equal(pending.size, 3);
+  await refreshReminders({ owner: "a", review: true });
+  await refreshReminders();
+  assert.equal(pending.size, 7);
+  const reviews = [...pending.values()].filter(
+    (r) => r.content.data.reviewDates,
+  );
+  assert.equal(reviews.length, 4);
+  assert.ok(
+    reviews.every(
+      (r) =>
+        r.content.data.owner === "a" &&
+        !r.content.data.expiringOnly &&
+        !r.content.body.includes("Milk"),
+    ),
+  );
+  await refreshReminders({ ...enable, time: null });
+  assert.equal(pending.size, 4);
+  state.items = [];
+  await refreshReminders();
+  assert.equal(pending.size, 0);
+  state.items = [item("Pear", null)];
+  await refreshReminders();
+  assert.equal(pending.size, 4);
+  auth.session = null;
+  await refreshReminders();
+  assert.equal(pending.size, 0);
+  auth.session = session;
+  await refreshReminders({ owner: "a", review: false });
+  assert.equal(pending.size, 0);
 });
