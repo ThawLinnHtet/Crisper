@@ -531,7 +531,7 @@ export function Recipes({
     [detail, setDetail] = useState<{ recipe: Recipe; origin?: Frame }>();
   const query = useQuery({
     queryKey: ["recipes", user.id, user.preferences, today()],
-    queryFn: () => api<Recipe[]>("/recipes/suggestions?showAll=true"),
+    queryFn: () => api<Recipe[]>("/recipes/suggestions?showAll=true&limit=100"),
   });
   const recipes = query.data ?? [];
   const stock = pantry((s) => s.items);
@@ -543,6 +543,7 @@ export function Recipes({
       currentSlot(new Date().getHours()),
       history,
     ).filter((r) => r.coverage >= 0.4 || (r.have.length && r.swaps?.length)),
+    Myanmar: recipes.filter((r) => r.id.startsWith("mm-")),
     "Cook now": recipes.filter((r) => !r.need.length),
     "Almost ready": recipes.filter(
       (r) => r.need.length > 0 && r.need.length <= 2 && r.have.length,

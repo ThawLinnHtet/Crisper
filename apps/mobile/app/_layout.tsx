@@ -1,4 +1,5 @@
 import "../global.css";
+import { NotoSansMyanmar_400Regular } from "@expo-google-fonts/noto-sans-myanmar/400Regular";
 import { Stack } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -14,6 +15,7 @@ const client = new QueryClient({
 export default function Layout() {
   const [ready, error] = useFonts({
     Fraunces_500Medium,
+    NotoSansMyanmar_400Regular,
     DMSans_400Regular,
     DMSans_500Medium,
   });

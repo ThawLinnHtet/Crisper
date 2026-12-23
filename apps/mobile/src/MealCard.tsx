@@ -43,7 +43,7 @@ export function MealCard({
     [selected, setSelected] = useState<Recipe>();
   const query = useQuery({
     queryKey: ["recipes", user.id, user.preferences, today()],
-    queryFn: () => api<Recipe[]>("/recipes/suggestions?showAll=true"),
+    queryFn: () => api<Recipe[]>("/recipes/suggestions?showAll=true&limit=100"),
   });
   if (book.failed)
     return (

@@ -1,5 +1,6 @@
 import * as Secure from "expo-secure-store";
 import { Alert, Platform } from "react-native";
+import { tr } from "../../../packages/ui/language";
 import { create } from "zustand";
 import Storage from "@react-native-async-storage/async-storage";
 export const base =
@@ -72,7 +73,10 @@ export const today = () =>
 export const days = (date: string | null) =>
   date ? Math.round((Date.parse(date) - Date.parse(today())) / 86400000) : NaN;
 export function report(e: unknown) {
-  Alert.alert("Couldn't finish", e instanceof Error ? e.message : "Try again.");
+  Alert.alert(
+    tr("Couldn't finish"),
+    tr(e instanceof Error ? e.message : "Try again."),
+  );
 }
 export class Failure extends Error {
   constructor(

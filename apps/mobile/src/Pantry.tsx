@@ -1,4 +1,6 @@
+import { useLanguage } from "@crisper/ui";
 import { Insights } from "./Insights";
+import { asciiDigits, measureUnit } from "@crisper/food";
 import React, { useState } from "react";
 import { Alert, View } from "react-native";
 import {
@@ -67,6 +69,7 @@ export function EditItem({
   dateScanner?: (choose: (value: string) => void) => React.ReactNode;
 }) {
   const { notify, pulse } = useMotion();
+  const colors = useColors();
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState(item?.name || initial?.name || ""),
     [qty, setQty] = useState(
@@ -92,7 +95,7 @@ export function EditItem({
       id: item?.id || randomUUID(),
       name: name.trim(),
       quantity: qty ? Number(qty) : null,
-      unit: unit.trim() || null,
+      unit: measureUnit(unit) || null,
       category: category.trim() || "Other",
       expiresAt: date || null,
       shelfLifeDays:
@@ -165,7 +168,7 @@ export function EditItem({
             label="Quantity"
             value={qty}
             keyboardType="decimal-pad"
-            onChangeText={setQty}
+            onChangeText={(v) => setQty(asciiDigits(v))}
             placeholder="1"
           />
         </View>
@@ -177,6 +180,33 @@ export function EditItem({
             placeholder="bunch"
           />
         </View>
+      </Row>
+      <Row style={{ flexWrap: "wrap", gap: 8 }}>
+        {["g", "kg", "viss", "tical"].map((u) => (
+          <Tap
+            key={u}
+            label={u}
+            selected={measureUnit(unit) === u}
+            onPress={() => setUnit(u)}
+            style={{
+              alignItems: "center",
+              paddingHorizontal: 10,
+              borderRadius: 16,
+              backgroundColor:
+                measureUnit(unit) === u ? colors.tab.pillBg : colors.surface,
+            }}
+          >
+            <T
+              kind="label"
+              style={{
+                color:
+                  measureUnit(unit) === u ? colors.tab.pillFg : colors.text,
+              }}
+            >
+              {u}
+            </T>
+          </Tap>
+        ))}
       </Row>
       <Field
         label="Category"
@@ -239,8 +269,9 @@ export function Pantry({
   openExpiry: (section: "calendar" | "review") => void;
 }) {
   const { items, offline, writes, ready, syncedAt, syncing } = pantry();
+  const locale = useLanguage() === "my" ? "my-MM" : undefined;
   const last = syncedAt
-    ? new Date(syncedAt).toLocaleString(undefined, {
+    ? new Date(syncedAt).toLocaleString(locale, {
         month: "short",
         day: "numeric",
         hour: "numeric",

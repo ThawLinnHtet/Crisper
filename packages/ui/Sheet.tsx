@@ -1,3 +1,4 @@
+import { tr, scriptStyle, useLanguage } from "./language";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Keyboard,
@@ -54,6 +55,7 @@ export function Sheet({
   origin,
   compact = false,
 }: Props) {
+  useLanguage();
   const c = useColors(),
     { reduced, pulse } = useMotion(),
     safe = useSafeAreaInsets(),
@@ -270,10 +272,11 @@ export function Sheet({
                     accessibilityRole="header"
                     style={[
                       typography.heading,
+                      scriptStyle(tr(title), typography.heading.fontSize),
                       { color: c.text, flex: 1, textAlign: "center" },
                     ]}
                   >
-                    {title}
+                    {tr(title)}
                   </Text>
                   <Pressable
                     accessibilityRole="button"

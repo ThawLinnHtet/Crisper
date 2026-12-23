@@ -1,3 +1,4 @@
+import { LanguagePicker } from "./LanguagePicker";
 import Animated, { FadeIn, FadeInRight } from "react-native-reanimated";
 import React, { useRef, useState } from "react";
 import { TextInput, useWindowDimensions, View } from "react-native";
@@ -17,10 +18,7 @@ import { api, signIn } from "./api";
 import { PreviewVersion } from "./AppUpdates";
 const pages = [
   ["Meet Crisper", "Snap a photo of your fridge and check what we found."],
-  [
-    "Use it in time",
-    "Enter expiry dates from your labels or add them later.",
-  ],
+  ["Use it in time", "Enter expiry dates from your labels or add them later."],
   [
     "Cook what you have",
     "Find recipes that use what’s already on your shelves.",
@@ -92,6 +90,7 @@ export function Welcome({
         justifyContent: "center",
       }}
     >
+      <LanguagePicker />
       <Mascot
         mood={
           busy

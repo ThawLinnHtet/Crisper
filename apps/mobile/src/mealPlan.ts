@@ -1,3 +1,4 @@
+import { getLanguage } from "../../../packages/ui/language";
 import type { Recipe } from "./api";
 import { localDay } from "./reminderPlan";
 
@@ -13,7 +14,10 @@ export function week(start: string, offset = 0) {
   );
 }
 export function formatDay(day: string, options: Intl.DateTimeFormatOptions) {
-  return new Date(day + "T12:00:00").toLocaleDateString("en-US", options);
+  return new Date(day + "T12:00:00").toLocaleDateString(
+    getLanguage() === "my" ? "my-MM" : "en-US",
+    options,
+  );
 }
 export function matches(r: Recipe, day: string) {
   const usable = r.have.filter((i) => !i.expiresAt || i.expiresAt >= day);

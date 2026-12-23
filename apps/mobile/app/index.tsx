@@ -1,3 +1,4 @@
+import { setLanguage } from "@crisper/ui";
 import React, { useState, useEffect, useRef } from "react";
 import { AppState, useColorScheme, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -69,14 +70,17 @@ export default function Home() {
     last = useRef(0);
   const keyboardOpen = useKeyboardState((state) => state.isVisible);
   useEffect(() => {
-    void restore();
-    Storage.multiGet(["dark", "haptics", "onboarded"]).then(
-      ([[, d], [, h], [, o]]) => {
-        if (d !== null) setDark(d === "1");
-        setHaptics(h !== "0");
-        setSeen(o === "1");
-      },
-    );
+    Storage.multiGet(["dark", "haptics", "onboarded", "crisper-language"])
+      .then(
+        ([[, d], [, h], [, o], [, language]]) => {
+          setLanguage(language === "my" ? "my" : "en");
+          if (d !== null) setDark(d === "1");
+          setHaptics(h !== "0");
+          setSeen(o === "1");
+        },
+        () => setSeen(false),
+      )
+      .finally(() => restore());
     const timer = setInterval(() => tick(today()), 30000);
     return () => clearInterval(timer);
   }, []);

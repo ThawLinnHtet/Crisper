@@ -1,4 +1,5 @@
 import type { Shopping } from "./api";
+import { ingredient } from "@crisper/food";
 
 // Specific prepared foods take priority over individual ingredient words.
 const rules: [string, RegExp][] = [
@@ -42,6 +43,7 @@ const order = [
   "In basket",
 ];
 export function aisle(name: string) {
+  name = ingredient(name);
   return (
     rules.find(([, pattern]) => pattern.test(name.toLowerCase()))?.[0] ??
     "Other"

@@ -1,3 +1,5 @@
+import { LanguagePicker } from "./LanguagePicker";
+import { tr } from "@crisper/ui";
 import React, { useState } from "react";
 import { Alert, Platform, Switch, View } from "react-native";
 import { ReminderCard } from "./ReminderCard";
@@ -80,16 +82,18 @@ export function Profile({
   const pending = pantry((s) => s.writes.length);
   function logout(remove: boolean) {
     Alert.alert(
-      remove ? "Delete account?" : "Sign out?",
-      remove
-        ? "Your account, pantry, saved recipes and scans will be permanently deleted."
-        : pending
-          ? "Pending changes will sync when you sign in again."
-          : "Your pantry will be here when you return.",
+      tr(remove ? "Delete account?" : "Sign out?"),
+      tr(
+        remove
+          ? "Your account, pantry, saved recipes and scans will be permanently deleted."
+          : pending
+            ? "Pending changes will sync when you sign in again."
+            : "Your pantry will be here when you return.",
+      ),
       [
-        { text: "Cancel" },
+        { text: tr("Cancel") },
         {
-          text: remove ? "Delete" : "Sign out",
+          text: tr(remove ? "Delete" : "Sign out"),
           style: "destructive",
           onPress: () => exitAccount(remove).catch(report),
         },
@@ -100,6 +104,10 @@ export function Profile({
     <>
       <T kind="title">Profile</T>
       <T muted>{user.email}</T>
+      <Card>
+        <T kind="heading">Language</T>
+        <LanguagePicker />
+      </Card>
       <Card>
         <Field
           label="Name"

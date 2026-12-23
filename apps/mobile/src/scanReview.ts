@@ -1,5 +1,6 @@
 import { toByteArray } from "base64-js";
 import { decode } from "jpeg-js";
+import { ingredient } from "@crisper/food";
 
 export type Correction = { from: string; to: string };
 type Named = { name: string };
@@ -20,7 +21,7 @@ const synonyms = new Map(
   }),
 );
 export function foodKey(name: string) {
-  const key = name
+  const key = ingredient(name)
     .toLowerCase()
     .trim()
     .replace(/\s+/g, " ")

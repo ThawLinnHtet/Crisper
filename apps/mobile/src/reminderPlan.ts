@@ -1,7 +1,10 @@
+import { getLanguage, tr } from "../../../packages/ui/language";
+import { burmeseName } from "@crisper/food";
 import type { Item } from "./api";
+import { asciiDigits } from "@crisper/food";
 
 export function parseTime(value: string) {
-  const match = value.trim().match(/^(\d{1,2}):?([0-5]\d)$/);
+  const match = asciiDigits(value.trim()).match(/^(\d{1,2}):?([0-5]\d)$/);
   if (!match || Number(match[1]) > 23) return null;
   return match[1].padStart(2, "0") + ":" + match[2];
 }
@@ -29,7 +32,9 @@ export function planDateReviews(items: Pick<Item, "expiresAt">[], now: Date) {
     return {
       day: localDay(date),
       at: date.getTime(),
-      body: "Some groceries have no expiry date. Check their labels when you have a moment.",
+      body: tr(
+        "Some groceries have no expiry date. Check their labels when you have a moment.",
+      ),
     };
   });
 }
@@ -76,14 +81,27 @@ export function planReminders(
       day,
       at,
       body:
-        names.length === 1
-          ? names[0] + " · expiry " + when + ". Find a recipe."
-          : names[0] +
-            " · expiry " +
-            when +
-            ". " +
-            (names.length - 1) +
-            (names.length === 2 ? " more item is" : " more items are") +
-            " due soon. Find a recipe.",
+        getLanguage() === "my"
+          ? burmeseName(names[0]) +
+            " · " +
+            (when === "today"
+              ? "ယနေ့"
+              : when === "tomorrow"
+                ? "မနက်ဖြန်"
+                : "သန်ဘက်ခါ") +
+            " သက်တမ်းကုန်မည်။ " +
+            (names.length > 1
+              ? "နောက်ထပ် " + (names.length - 1) + " မျိုးလည်း သက်တမ်းကုန်တော့မည်။ "
+              : "") +
+            tr("Find a recipe")
+          : names.length === 1
+            ? names[0] + " · expiry " + when + ". Find a recipe."
+            : names[0] +
+              " · expiry " +
+              when +
+              ". " +
+              (names.length - 1) +
+              (names.length === 2 ? " more item is" : " more items are") +
+              " due soon. Find a recipe.",
     }));
 }

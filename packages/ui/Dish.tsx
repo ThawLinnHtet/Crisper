@@ -1,3 +1,4 @@
+import { tr, scriptStyle, useLanguage } from "./language";
 import React, { memo } from "react";
 import { Alert, Image, Linking, Text, View } from "react-native";
 import { Utensils } from "lucide-react-native";
@@ -45,11 +46,19 @@ function openCredit(url: string) {
 
 export function DishCredit({ id }: { id: string }) {
   const colors = useColors();
+  useLanguage();
   const photo = recipePhotos[id];
   if (!photo) return null;
+  const label = tr("Serving example · Photo credit");
   return (
-    <Text style={[typography.caption, { color: colors.textSecondary }]}>
-      Serving example · Photo credit{" "}
+    <Text
+      style={[
+        typography.caption,
+        { color: colors.textSecondary },
+        scriptStyle(label, typography.caption.fontSize),
+      ]}
+    >
+      {label}{" "}
       <Text
         accessibilityRole="link"
         style={{ textDecorationLine: "underline" }}
@@ -65,7 +74,7 @@ export function DishCredit({ id }: { id: string }) {
       >
         {photo.license}
       </Text>
-      {" · Cropped to fit"}
+      {" · " + tr("Cropped to fit")}
     </Text>
   );
 }

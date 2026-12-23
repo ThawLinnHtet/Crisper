@@ -1,3 +1,4 @@
+import { tr, scriptStyle } from "./language";
 import React, {
   createContext,
   useContext,
@@ -124,6 +125,7 @@ export function MotionProvider({ children }: React.PropsWithChildren) {
   );
   const notify = useCallback(
     (message: string, kind: Notice["kind"] = "done") => {
+      message = tr(message);
       setNotice({ id: ++sequence.current, message, kind });
       if (kind === "saved") {
         setSaved((s) => s + 1);
@@ -202,13 +204,14 @@ function Toast({ notice, dismiss }: { notice: Notice; dismiss: () => void }) {
         style={[
           typography.label,
           { color: c.bg, flex: 1, paddingVertical: 10 },
+          scriptStyle(notice.message, typography.label.fontSize),
         ]}
       >
         {notice.message}
       </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Dismiss message"
+        accessibilityLabel={tr("Dismiss message")}
         onPress={dismiss}
         style={{
           width: 48,

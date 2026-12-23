@@ -42,6 +42,8 @@ import {
 } from "lucide-react-native";
 import { useColors, useMotion, Pop } from "./motion";
 export * from "./motion";
+import { useLanguage, tr, scriptStyle } from "./language";
+export * from "./language";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   surfaces,
@@ -65,6 +67,11 @@ export function T({
   style?: TextStyle;
 }) {
   const c = useColors();
+  useLanguage();
+  const content = React.Children.map(children, (part) =>
+    typeof part === "string" ? tr(part) : part,
+  );
+  const text = content?.filter((s) => typeof s === "string").join("") ?? "";
   return (
     <Text
       accessibilityRole={
@@ -76,9 +83,10 @@ export function T({
         typography[kind],
         { color: muted ? c.textSecondary : c.text },
         style,
+        scriptStyle(text, style?.fontSize ?? typography[kind].fontSize),
       ]}
     >
-      {children}
+      {content}
     </Text>
   );
 }
@@ -98,18 +106,25 @@ export function Field({
   ...props
 }: React.ComponentPropsWithRef<typeof TextInput> & { label: string }) {
   const c = useColors();
+  useLanguage();
+  const placeholder = props.placeholder && tr(props.placeholder);
   return (
     <View style={{ gap: 4, minWidth: 0 }}>
       <T kind="label">{label}</T>
       <TextInput
-        accessibilityLabel={label}
+        accessibilityLabel={tr(label)}
         placeholderTextColor={c.textSecondary}
         {...props}
+        placeholder={placeholder}
         style={[
           s.input,
           typography.body,
           { backgroundColor: c.surface, color: c.text, borderColor: c.border },
           props.style,
+          scriptStyle(
+            props.value || placeholder || "",
+            typography.body.fontSize,
+          ),
         ]}
       />
     </View>
@@ -133,6 +148,7 @@ export function Tap({
   scan?: boolean;
   disabled?: boolean;
 }) {
+  useLanguage();
   const scale = useSharedValue(1),
     { reduced, pulse } = useMotion();
   const animation = useAnimatedStyle(() =>
@@ -146,7 +162,7 @@ export function Tap({
       accessibilityRole={tab ? "tab" : "button"}
       accessibilityState={{ selected, disabled, busy: disabled }}
       disabled={disabled}
-      accessibilityLabel={label}
+      accessibilityLabel={label && tr(label)}
       onPress={onPress}
       hitSlop={3}
       onPressIn={() => {
@@ -358,7 +374,11 @@ export function Navigation({
   const index = pages.indexOf(active);
   // Reserve each tap target before deciding whether the active label fits.
   const available = Math.max(4 * 48, width - 2 * 11 - 58);
-  const labelWidth = Math.ceil([42, 48, 0, 38, 41][index] * fontScale);
+  const labelWidth = Math.ceil(
+    (useLanguage() === "my" ? [53, 78, 0, 82, 66] : [42, 48, 0, 38, 41])[
+      index
+    ] * fontScale,
+  );
   const showLabel = available - 3 * 48 >= 40 + labelWidth;
   const w = showLabel
     ? Math.min(available - 3 * 48, 60 + labelWidth)

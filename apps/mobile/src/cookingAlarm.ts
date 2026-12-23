@@ -1,3 +1,4 @@
+import { tr } from "../../../packages/ui/language";
 import { Platform } from "react-native";
 import { notifications } from "./notifications";
 import { account } from "./api";
@@ -40,8 +41,8 @@ export function setCookingAlarm(alarm?: Alarm): Promise<AlarmStatus> {
     await n.scheduleNotificationAsync({
       identifier: alarmId,
       content: {
-        title: "Timer finished",
-        body: alarm.title + " · Step " + alarm.step,
+        title: tr("Timer finished"),
+        body: tr(alarm.title) + " · " + tr("Step") + " " + alarm.step,
         sound: "default",
         data: { owner: alarm.owner, cooking: true },
       },

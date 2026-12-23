@@ -1,3 +1,4 @@
+import { getLanguage } from "@crisper/ui";
 import React, { useState } from "react";
 import { View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
@@ -30,11 +31,14 @@ type Report = {
 };
 
 function shortDate(date: string) {
-  return new Date(date + "T12:00:00Z").toLocaleDateString("en-GB", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
+  return new Date(date + "T12:00:00Z").toLocaleDateString(
+    getLanguage() === "my" ? "my-MM" : "en-GB",
+    {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    },
+  );
 }
 function Activity({ period: p }: { period: Period }) {
   const c = useColors();
@@ -52,10 +56,13 @@ function Activity({ period: p }: { period: Period }) {
         : shortDate(first) + " – " + shortDate(last);
     const tick =
       span === 1
-        ? new Date(first + "T12:00:00Z").toLocaleDateString("en-GB", {
-            weekday: "short",
-            timeZone: "UTC",
-          })
+        ? new Date(first + "T12:00:00Z").toLocaleDateString(
+            getLanguage() === "my" ? "my-MM" : "en-GB",
+            {
+              weekday: "short",
+              timeZone: "UTC",
+            },
+          )
         : first.slice(-2);
     return {
       label,

@@ -132,7 +132,7 @@ export function ExpiryCalendar({
   const selected = groups.get(day)!;
   const query = useQuery({
     queryKey: ["recipes", user.id, user.preferences, current],
-    queryFn: () => api<Recipe[]>("/recipes/suggestions?showAll=true"),
+    queryFn: () => api<Recipe[]>("/recipes/suggestions?showAll=true&limit=100"),
     enabled: tab === "calendar" && !!selected.length,
   });
   const rescues = rescueRecipes(query.data ?? [], items, current, day).slice(

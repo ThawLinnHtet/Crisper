@@ -1,3 +1,4 @@
+import { tr } from "../../../packages/ui/language";
 import Storage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
 import { create } from "zustand";
@@ -118,7 +119,7 @@ async function reconcile(change?: Change) {
     await n.scheduleNotificationAsync({
       identifier,
       content: {
-        title: event.review ? "Review missing dates" : "Use what you have",
+        title: tr(event.review ? "Review missing dates" : "Use what you have"),
         body: event.body,
         data: {
           owner,

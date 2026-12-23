@@ -90,6 +90,14 @@ For optional server-side restrictions, configure Neon email verification first. 
 
 Set `CRISPER_INVITED_EMAILS` on the API to the comma-separated addresses, including the owner's address, and redeploy. Keep the list outside Git. An unset variable keeps normal access. An explicitly empty value denies everyone. Switching into private mode requires a fresh sign-in. Remove an address from both Firebase and the API list to stop future downloads and API requests. Previously downloaded files and offline pantry data remain on the device.
 
+## English and Myanmar
+
+Choose **English** or **မြန်မာ** on the welcome screen or in **Profile → Language**. The choice applies on this phone, including local expiry and date review reminders. Typed names and original receipt text stay intact. Crisper matches common Myanmar and English ingredient names across the pantry, recipes and shopping list.
+
+Open **Recipes → Myanmar** for 20 local dishes. All 80 recipes include cooking instructions in both languages. The weekly planner can search either language. [Photo credits and licenses](docs/recipe-photos.md) cover the serving examples.
+
+Check scan results against the original package. Myanmar numerals and units such as ပိဿာ and ကျပ်သား are supported. The weekly plan uses 1 viss = 100 ticals ≈ 1,632.93 g ([DICA measurement table](https://www.dica.gov.mm/sites/dica.gov.mm/files/news-files/report_on_rsios_for_printing_20190215_english.pdf#page=4)). Currency and purchase dates do not count as pack sizes or expiry dates. Leave uncertain dates blank.
+
 ## Pantry, recipes and insights
 
 - The pantry keeps pending changes on the device for the signed-in account. It retries on reconnect, when the app returns to the foreground and with increasing delays while the app is active. A rejected entry can be retried or restored from the server. Other entries keep syncing.

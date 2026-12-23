@@ -1,4 +1,5 @@
 import type { Item } from "./api";
+import { asciiDigits } from "@crisper/food";
 
 export function stepMinutes(step: string) {
   const match = step.match(
@@ -24,6 +25,7 @@ export function clockText(seconds: number) {
     .join(":");
 }
 export function portion(item: Item, value: string) {
+  value = asciiDigits(value);
   const { id, name, quantity = null, unit = null, expiresAt } = item;
   if (quantity === null)
     return { id, name, unit, quantity, expiresAt, used: null };

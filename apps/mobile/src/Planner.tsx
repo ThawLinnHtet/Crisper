@@ -1,3 +1,4 @@
+import { myText } from "@crisper/ui";
 import React, { useState } from "react";
 import { ScrollView, View } from "react-native";
 import {
@@ -67,7 +68,9 @@ export function Planner({
   const count = days.reduce((n, d) => n + onDate(d), 0);
   const candidates = picking
     ? rankedMeals(recipes, day, picking, history).filter((r) =>
-        r.title.toLowerCase().includes(search.trim().toLowerCase()),
+        [r.title, myText(r.title)].some((t) =>
+          t.toLowerCase().includes(search.trim().toLowerCase()),
+        ),
       )
     : [];
   const additions = preview

@@ -1,4 +1,5 @@
 import React from "react";
+import { asciiDigits } from "@crisper/food";
 import { View } from "react-native";
 import { Row, Field, Tap, T, useColors } from "@crisper/ui";
 import { today } from "./api";
@@ -18,7 +19,7 @@ export function QuickDates({
       <Field
         label="Expiry date (optional)"
         value={value}
-        onChangeText={choose}
+        onChangeText={(value) => choose(asciiDigits(value))}
         placeholder="YYYY-MM-DD"
         maxLength={10}
       />
