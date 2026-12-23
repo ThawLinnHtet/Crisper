@@ -102,6 +102,14 @@ export async function restore() {
     account.setState({ ready: true });
   }
 }
+// Older preview sessions can fail the API's refresh-token validation.
+function invalidSession(error: unknown, session: Session) {
+  return (
+    error instanceof Failure &&
+    (error.status === 401 ||
+      (error.status === 400 && !/^[a-f0-9]{64}$/.test(session.refresh)))
+  );
+}
 let renewing: Promise<void> | null = null;
 async function renew(session: Session) {
   try {
@@ -115,8 +123,7 @@ async function renew(session: Session) {
       await remember(updated);
   } catch (error) {
     if (
-      error instanceof Failure &&
-      error.status === 401 &&
+      invalidSession(error, session) &&
       account.getState().session?.refresh === session.refresh
     )
       await remember(null);
@@ -197,7 +204,11 @@ export async function exitAccount(remove = false) {
   else {
     const device = await Storage.getItem("push");
     if (device) await api("/devices/" + encodeURIComponent(device), "DELETE");
-    await api("/auth/logout", "POST", { refresh: session.refresh }, false);
+    try {
+      await api("/auth/logout", "POST", { refresh: session.refresh }, false);
+    } catch (error) {
+      if (!invalidSession(error, session)) throw error;
+    }
   }
   await Storage.removeItem("push");
   if (remove)
