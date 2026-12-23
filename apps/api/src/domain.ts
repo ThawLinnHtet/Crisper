@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ingredient } from "@crisper/food";
 import type { User, Recipe, Item } from "@prisma/client";
 export const day = 86400000;
 export const dateAt = (timezone: string, now = new Date()) =>
@@ -43,7 +44,7 @@ const aliases: Record<string, string> = {
   "black pepper": "pepper",
 };
 export function normalize(name: string) {
-  const n = name.toLowerCase().trim().replace(/\s+/g, " ");
+  const n = ingredient(name).toLowerCase().trim().replace(/\s+/g, " ");
   const singular = n.replace(/ies$/, "y").replace(/(?<![sui])s$/, "");
   if (Object.hasOwn(aliases, n)) return aliases[n];
   return Object.hasOwn(aliases, singular) ? aliases[singular] : singular;

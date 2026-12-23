@@ -107,7 +107,7 @@ test("canonical names, timezones and original seed coverage", () => {
     dateAt("Asia/Yangon", new Date("2026-01-01T18:00Z")),
     "2026-01-02",
   );
-  assert.equal(new Set(recipes.map((r) => r.id)).size, 60);
+  assert.equal(new Set(recipes.map((r) => r.id)).size, 80);
 });
 test(
   "local Postgres journey and ownership boundaries",

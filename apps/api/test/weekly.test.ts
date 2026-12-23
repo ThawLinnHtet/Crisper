@@ -12,8 +12,8 @@ const egg = (
   expiresAt: string | null = null,
   unit: string | null = null,
 ) => ({ normalizedName: "egg", quantity, unit, expiresAt });
-test("all 60 seeded recipes specify one measured base, never invent portions for fillings", () => {
-  assert.equal(recipes.length, 60);
+test("all 80 seeded recipes specify one measured base, never invent portions for fillings", () => {
+  assert.equal(recipes.length, 80);
   for (const r of recipes) {
     const amounts = r.ingredients.map((n) => measured(r, n, 2)).filter(Boolean);
     assert.equal(amounts.length, 1, r.id);

@@ -10,6 +10,7 @@ import {
   Req,
 } from "@nestjs/common";
 import { z } from "zod";
+import { ingredient } from "@crisper/food";
 import { db, Signed } from "./auth";
 import { weekNeeds } from "./weeklyAmounts";
 
@@ -17,7 +18,7 @@ import { dateAt, draft, id, label, prepare } from "./domain";
 // Limit merging to spelling variants. Recipe aliases such as "oil" and
 // "olive oil" are too broad for a shopping list.
 export function shoppingKey(value: string) {
-  return value
+  return ingredient(value)
     .trim()
     .toLowerCase()
     .replace(/\s+/g, " ")

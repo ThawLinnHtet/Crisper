@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { measureUnit } from "@crisper/food";
 import { detection, normalize } from "./domain";
 
 type Reading = z.infer<typeof detection>;
@@ -77,20 +78,14 @@ function amount({
 }: Reading): Pick<Reading, "quantity" | "unit"> {
   // A printed net weight describes one package. Never multiply by a guessed count.
   const size = digits(sizeLabel)?.match(
-    /^(?:net(?:\s+(?:wt\.?|weight|volume|contents))?\s*:?\s*)?(\d{1,5}(?:\.\d{1,3})?)\s*(g|kg|ml|l|oz|lb|ဂရမ်|ကီလိုဂရမ်|မီလီလီတာ|လီတာ)$/i,
+    /^(?:(?:အသားတင်(?:အလေးချိန်)?|net(?:\s+(?:wt\.?|weight|volume|contents))?)\s*:?\s*)?(\d{1,5}(?:\.\d{1,3})?)\s*(g|kg|ml|l|oz|lb|ဂရမ်|ကီလိုဂရမ်|မီလီလီတာ|လီတာ|ပိဿာ|ပိသာ|ကျပ်သား|viss|ticals?)$/i,
   );
   if (
     size &&
     (quantity === undefined || quantity === 1) &&
     Number(size[1]) > 0
   ) {
-    const units: Record<string, string> = {
-      ဂရမ်: "g",
-      ကီလိုဂရမ်: "kg",
-      မီလီလီတာ: "ml",
-      လီတာ: "L",
-    };
-    const unit = units[size[2]] ?? size[2].toLowerCase();
+    const unit = measureUnit(size[2].toLowerCase());
     return { quantity: Number(size[1]), unit: unit === "l" ? "L" : unit };
   }
   if (unit && /^(?:units?|pcs?|pieces?|items?)$/i.test(unit)) unit = undefined;
@@ -160,7 +155,9 @@ export function reviewItems(items: Reading[]) {
           ? "duplicate"
           : basis === "uncertain" || item.confidence < 0.8
             ? "uncertain"
-            : sizeLabel && count.unit && /^(g|kg|ml|L|oz|lb)$/.test(count.unit)
+            : sizeLabel &&
+                count.unit &&
+                /^(g|kg|ml|L|oz|lb|viss|tical)$/.test(count.unit)
               ? "size"
               : basis === "label" || labelText || sizeLabel
                 ? "label"

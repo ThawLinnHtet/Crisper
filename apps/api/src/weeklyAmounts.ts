@@ -1,4 +1,5 @@
 import { normalize, staples } from "./domain";
+import { dishes, grams, measureUnit } from "@crisper/food";
 
 type Recipe = { id: string; ingredients: string[]; servings: number };
 type Stock = {
@@ -29,6 +30,9 @@ export function measured(
   name: string,
   servings: number,
 ): Amount | undefined {
+  const dish = dishes.find((d) => d.id === recipe.id);
+  if (dish && dish.ingredients[0] === name)
+    return { quantity: (dish.quantity * servings) / 2, unit: dish.unit };
   const base = bases.find(
     ([kind, food]) => recipe.id.endsWith("-" + kind) && food === name,
   );
@@ -38,19 +42,22 @@ export function measured(
 }
 function convert(stock: Stock, unit: string) {
   if (stock.quantity === null) return;
-  const u = (stock.unit ?? "").toLowerCase().trim();
+  const u = measureUnit(stock.unit ?? "").toLowerCase();
+  if (unit === "g") return grams(stock.quantity, u);
+  if (unit === "ml") {
+    if (["l", "liter", "litre", "liters", "litres"].includes(u))
+      return stock.quantity * 1000;
+    return u === "ml" ? stock.quantity : undefined;
+  }
   const aliases: Record<string, string[]> = {
     pcs: ["", "pc", "pcs", "piece", "pieces", "item", "items", "unit", "units"],
     cups: ["cup", "cups"],
     slices: ["slice", "slices"],
     can: ["can", "cans"],
-    g: ["g", "gram", "grams"],
   };
   if (aliases[unit].includes(u)) return stock.quantity;
   if (unit === "pcs" && normalize(u) === stock.normalizedName)
     return stock.quantity;
-  if (unit === "g" && ["kg", "kilogram", "kilograms"].includes(u))
-    return stock.quantity * 1000;
   return;
 }
 

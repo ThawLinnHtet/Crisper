@@ -1,5 +1,6 @@
 import "dotenv/config";
-import { db } from "./auth";
+
+import { dishes } from "@crisper/food";
 // Each technique serves two. The first ingredient names the dish.
 const methods = [
   [
@@ -93,7 +94,7 @@ const methods = [
     "Avocado,lettuce,tomato|Cabbage,carrot,hummus|Cucumber,feta,mint|Spinach,cheddar,apple|Tomato,canned beans,corn|Lettuce,canned tuna,cucumber",
   ],
 ] as const;
-export const recipes = methods.flatMap(
+const originals = methods.flatMap(
   ([kind, base, timeMinutes, a, b, c, variants]) =>
     variants.split("|").map((v) => {
       const [first, ...others] = v.split(",");
@@ -118,16 +119,33 @@ export const recipes = methods.flatMap(
       };
     }),
 );
+export const myanmarRecipes = dishes.map(
+  ({ id, title, timeMinutes, ingredients, tags, steps }) => ({
+    id,
+    title,
+    timeMinutes,
+    ingredients,
+    tags,
+    steps,
+    servings: 2,
+  }),
+);
+export const recipes = [...originals, ...myanmarRecipes];
 async function seed() {
-  await db.$transaction(
-    recipes.map((recipe) =>
-      db.recipe.upsert({
-        where: { id: recipe.id },
-        create: recipe,
-        update: recipe,
-      }),
-    ),
-  );
-  console.log("Seeded " + recipes.length + " recipes");
+  const { db } = await import("./auth.js");
+  try {
+    await db.$transaction(
+      recipes.map((recipe) =>
+        db.recipe.upsert({
+          where: { id: recipe.id },
+          create: recipe,
+          update: recipe,
+        }),
+      ),
+    );
+    console.log("Seeded " + recipes.length + " recipes");
+  } finally {
+    await db.$disconnect();
+  }
 }
-if (require.main === module) seed().finally(() => db.$disconnect());
+if (require.main === module) void seed();

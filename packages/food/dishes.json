@@ -1,0 +1,532 @@
+[
+  {
+    "id": "mm-mohinga",
+    "title": "Mohinga",
+    "myTitle": "မုန့်ဟင်းခါး",
+    "timeMinutes": 35,
+    "ingredients": [
+      "rice noodles",
+      "fish",
+      "lemongrass",
+      "onion",
+      "garlic",
+      "turmeric",
+      "roasted chickpea flour",
+      "fish sauce",
+      "banana stem"
+    ],
+    "quantity": 200,
+    "unit": "g",
+    "tags": ["Dairy-free", "Gluten-free"],
+    "steps": [
+      "Simmer 200 g fish with bruised lemongrass in 3 cups of water until cooked. Strain the broth and flake the fish, removing every bone.",
+      "Fry chopped onion, garlic and turmeric in oil. Add the fish, thin banana stem slices and broth. Simmer 15 minutes until tender.",
+      "Stir in 2 tbsp roasted chickpea flour mixed with water. Simmer 5 minutes, season with fish sauce and ladle over 200 g cooked rice noodles."
+    ],
+    "mySteps": [
+      "ငါး ၂၀၀ ဂရမ်ကို စပါးလင်ထောင်းနဲ့ ရေ ၃ ခွက်ထည့်ပြီး ကျက်အောင်ပြုတ်ပါ။ ပြုတ်ရည်စစ်ထားပြီး ငါးအရိုးအားလုံး ဖယ်ကာ အသားနွှင်ပါ။",
+      "ကြက်သွန်နီ၊ ကြက်သွန်ဖြူနဲ့ နနွင်းကို ဆီသတ်ပါ။ ငါးနဲ့ ပါးပါးလှီးထားတဲ့ ငှက်ပျောအူကို ပြုတ်ရည်နဲ့အတူထည့်ပြီး နူးလာအောင် ၁၅ မိနစ် တည်ပါ။",
+      "ပဲလှော်မှုန့် စားပွဲတင်ဇွန်း ၂ ဇွန်းကို ရေဖျော်ထည့်ပါ။ ၅ မိနစ်တည်ပြီး ငါးငံပြာရည်နဲ့ အရသာညှိကာ မုန့်ဖတ် ၂၀၀ ဂရမ်ပေါ် ဆမ်းပါ။"
+    ]
+  },
+  {
+    "id": "mm-shan-noodles",
+    "title": "Shan noodles",
+    "myTitle": "ရှမ်းခေါက်ဆွဲ",
+    "timeMinutes": 25,
+    "ingredients": [
+      "rice noodles",
+      "chicken",
+      "tomato",
+      "garlic",
+      "soy sauce",
+      "peanuts",
+      "spring onion",
+      "pickled mustard greens"
+    ],
+    "quantity": 180,
+    "unit": "g",
+    "tags": ["Dairy-free"],
+    "steps": [
+      "Cook 180 g rice noodles according to the packet and drain. Reserve a splash of noodle water.",
+      "Fry minced garlic, then add 150 g minced chicken and two chopped tomatoes. Stir in soy sauce and a splash of water. Simmer until the chicken is fully cooked and the sauce is thick.",
+      "Spoon over the noodles. Top with crushed roasted peanuts and spring onion. Serve with pickled mustard greens."
+    ],
+    "mySteps": [
+      "ဆန်ခေါက်ဆွဲ ၁၈၀ ဂရမ်ကို အထုပ်ပါနည်းအတိုင်း ပြုတ်ပြီး ရေစစ်ပါ။ ပြုတ်ရည်အနည်းငယ် ချန်ထားပါ။",
+      "ကြက်သွန်ဖြူဆီသတ်ပြီး ကြက်သားစင်း ၁၅၀ ဂရမ်နဲ့ ခရမ်းချဉ်သီး ၂ လုံး လှီးထည့်ပါ။ ပဲငံပြာရည်နဲ့ ပြုတ်ရည်နည်းနည်းထည့်ပြီး ကြက်သားကျက်ကာ အနှစ်ပျစ်လာအောင် တည်ပါ။",
+      "အနှစ်ကို ခေါက်ဆွဲပေါ်တင်ပါ။ မြေပဲလှော်ထောင်းနဲ့ ကြက်သွန်မိတ်ဖြူးပြီး မုန်ညင်းချဉ်နဲ့ တွဲစားပါ။"
+    ]
+  },
+  {
+    "id": "mm-ohn-no-khao-swe",
+    "title": "Ohn no khao swe",
+    "myTitle": "အုန်းနို့ခေါက်ဆွဲ",
+    "timeMinutes": 35,
+    "ingredients": [
+      "egg noodles",
+      "chicken",
+      "coconut milk",
+      "onion",
+      "garlic",
+      "turmeric",
+      "chickpea flour",
+      "fish sauce",
+      "lime"
+    ],
+    "quantity": 180,
+    "unit": "g",
+    "tags": ["Dairy-free"],
+    "steps": [
+      "Fry a chopped onion, garlic and a pinch of turmeric. Stir in 200 g diced chicken and a dash of fish sauce.",
+      "Whisk 2 tbsp chickpea flour into 2 cups cold water. Pour into the pot and simmer 15 minutes, stirring until the chicken and flour are fully cooked.",
+      "Stir in a cup of coconut milk and simmer gently. Pour over 180 g boiled egg noodles and finish with lime."
+    ],
+    "mySteps": [
+      "ကြက်သွန်နီ ၁ လုံး၊ ကြက်သွန်ဖြူနဲ့ နနွင်းနည်းနည်းကို ဆီသတ်ပါ။ ကြက်သားတုံး ၂၀၀ ဂရမ်နဲ့ ငါးငံပြာရည်နည်းနည်းထည့်မွှေပါ။",
+      "ကုလားပဲမှုန့် စားပွဲတင်ဇွန်း ၂ ဇွန်းကို ရေအေး ၂ ခွက်နဲ့ ဖျော်ထည့်ပါ။ ကြက်သားနဲ့ ပဲမှုန့်ကျက်အောင် ၁၅ မိနစ် မွှေတည်ပါ။",
+      "အုန်းနို့ ၁ ခွက်ထည့်ပြီး မီးအေးအေးနဲ့ ဆူအောင်တည်ပါ။ ပြုတ်ထားတဲ့ ကြက်ဥခေါက်ဆွဲ ၁၈၀ ဂရမ်ပေါ်ဆမ်းပြီး သံပရာရည်ညှစ်ပါ။"
+    ]
+  },
+  {
+    "id": "mm-lahpet-thoke",
+    "title": "Lahpet thoke",
+    "myTitle": "လက်ဖက်သုပ်",
+    "timeMinutes": 10,
+    "ingredients": [
+      "pickled tea leaves",
+      "cabbage",
+      "tomato",
+      "mixed fried beans",
+      "fried garlic",
+      "sesame seeds",
+      "lime",
+      "chili"
+    ],
+    "quantity": 50,
+    "unit": "g",
+    "tags": ["Dairy-free", "Vegetarian", "Vegan"],
+    "steps": [
+      "Loosen 50 g pickled tea leaves with a spoonful of oil and lime juice.",
+      "Finely shred a cup of cabbage. Slice a tomato and a chili. Mix with the tea leaves.",
+      "Fold in a handful of mixed fried beans, crisp garlic and toasted sesame just before serving."
+    ],
+    "mySteps": [
+      "လက်ဖက်နှပ် ၅၀ ဂရမ်ကို ဆီတစ်ဇွန်းနဲ့ သံပရာရည်ထည့်ပြီး နယ်ပါ။",
+      "ဂေါ်ဖီထုပ် ၁ ခွက်စာ ပါးပါးလှီးပါ။ ခရမ်းချဉ်သီး ၁ လုံးနဲ့ ငရုတ်သီးလှီးပြီး လက်ဖက်နဲ့ ရောနယ်ပါ။",
+      "စားခါနီးမှ အကြော်စုံ လက်တစ်ဆုပ်၊ ကြက်သွန်ဖြူကြော်နဲ့ နှမ်းလှော်ထည့်သုပ်ပါ။"
+    ]
+  },
+  {
+    "id": "mm-nan-gyi-thoke",
+    "title": "Nan gyi thoke",
+    "myTitle": "နန်းကြီးသုပ်",
+    "timeMinutes": 30,
+    "ingredients": [
+      "thick rice noodles",
+      "chicken",
+      "onion",
+      "garlic",
+      "turmeric",
+      "chili powder",
+      "roasted chickpea flour",
+      "fish sauce",
+      "lime",
+      "cilantro"
+    ],
+    "quantity": 250,
+    "unit": "g",
+    "tags": ["Dairy-free", "Gluten-free"],
+    "steps": [
+      "Soften chopped onion and garlic in oil. Add turmeric, chili powder and 150 g finely diced chicken.",
+      "Season with fish sauce. Add half a cup of water and simmer until the chicken is thoroughly cooked and the oil separates.",
+      "Toss 250 g cooked thick rice noodles with the curry, 2 tbsp roasted chickpea flour and lime juice. Scatter cilantro on top."
+    ],
+    "mySteps": [
+      "ကြက်သွန်နီနဲ့ ကြက်သွန်ဖြူကို ဆီသတ်ပြီး နနွင်း၊ ငရုတ်သီးမှုန့်နဲ့ ကြက်သားတုံးသေး ၁၅၀ ဂရမ် ထည့်ပါ။",
+      "ငါးငံပြာရည်နဲ့ ရေခွက်တစ်ဝက်ထည့်ပါ။ ကြက်သားကျက်ပြီး ဆီပြန်လာတဲ့အထိ တည်ပါ။",
+      "ပြုတ်ထားတဲ့ နန်းကြီးဖတ် ၂၅၀ ဂရမ်ကို ကြက်သားဟင်း၊ ပဲလှော်မှုန့် စားပွဲတင်ဇွန်း ၂ ဇွန်း၊ သံပရာရည်နဲ့ နယ်ပြီး နံနံပင်ဖြူးပါ။"
+    ]
+  },
+  {
+    "id": "mm-kyay-oh",
+    "title": "Kyay oh",
+    "myTitle": "ကြေးအိုး",
+    "timeMinutes": 20,
+    "ingredients": [
+      "rice vermicelli",
+      "pork meatballs",
+      "pork stock",
+      "mustard greens",
+      "garlic oil",
+      "soy sauce"
+    ],
+    "quantity": 120,
+    "unit": "g",
+    "tags": ["Dairy-free"],
+    "steps": [
+      "Cook 120 g rice vermicelli according to the packet. Drain and divide between two bowls.",
+      "Bring 4 cups pork stock to a boil. Add 8 pork meatballs and simmer until thoroughly cooked through.",
+      "Add two handfuls of chopped mustard greens. Simmer 2 minutes. Season with soy sauce, pour over noodles and drizzle with garlic oil."
+    ],
+    "mySteps": [
+      "ဆန်ကြာဆံ ၁၂၀ ဂရမ်ကို အထုပ်ပါနည်းအတိုင်း ပြုတ်ပြီး ရေစစ်ကာ ပန်းကန်နှစ်လုံးမှာ ခွဲထည့်ပါ။",
+      "ဝက်ပြုတ်ရည် ၄ ခွက် ဆူအောင်တည်ပြီး ဝက်သားလုံး ၈ လုံးထည့်ကာ အတွင်းထိ ကျက်အောင်ပြုတ်ပါ။",
+      "မုန်ညင်းရွက်လှီးပြီး လက်နှစ်ဆုပ်ထည့်ကာ ၂ မိနစ်တည်ပါ။ ပဲငံပြာရည်နဲ့ အရသာညှိပြီး ကြာဆံပေါ်ဆမ်းကာ ကြက်သွန်ဖြူဆီချက်ထည့်ပါ။"
+    ]
+  },
+  {
+    "id": "mm-tofu-nway",
+    "title": "Tofu nway",
+    "myTitle": "တို့ဟူးနွေး",
+    "timeMinutes": 25,
+    "ingredients": [
+      "chickpea flour",
+      "rice noodles",
+      "garlic oil",
+      "chili oil",
+      "peanuts",
+      "soy sauce",
+      "cilantro"
+    ],
+    "quantity": 90,
+    "unit": "g",
+    "tags": ["Dairy-free", "Vegetarian", "Vegan"],
+    "steps": [
+      "Whisk 90 g chickpea flour into a cup of cold water. Strain out any lumps.",
+      "Pour slowly into 2 cups simmering salted water, whisking constantly. Cook over low heat for 12 minutes until smooth and thick.",
+      "Ladle hot over cooked rice noodles. Add soy sauce, garlic oil, chili oil, roasted crushed peanuts and cilantro."
+    ],
+    "mySteps": [
+      "ကုလားပဲမှုန့် ၉၀ ဂရမ်ကို ရေအေး ၁ ခွက်နဲ့ ဖျော်ပြီး အဖတ်မကျန်အောင် စစ်ပါ။",
+      "ဆားနည်းနည်းထည့်ထားတဲ့ ရေနွေးဆူဆူ ၂ ခွက်ထဲကို ဖြည်းဖြည်းလောင်းပြီး မရပ်ဘဲမွှေပါ။ မီးအေးအေးနဲ့ ၁၂ မိနစ်ခန့် ပျစ်လာအောင် ကျိုပါ။",
+      "ပူပူနွေးနွေး တို့ဟူးရည်ကို ဆန်ခေါက်ဆွဲပေါ် ဆမ်းပါ။ ပဲငံပြာရည်၊ ကြက်သွန်ဖြူဆီချက်၊ ငရုတ်ဆီချက်၊ မြေပဲလှော်ထောင်းနဲ့ နံနံပင်ထည့်ပါ။"
+    ]
+  },
+  {
+    "id": "mm-nga-htamin",
+    "title": "Shan fish rice",
+    "myTitle": "ရှမ်းငါးထမင်းနယ်",
+    "timeMinutes": 30,
+    "ingredients": [
+      "fish",
+      "cooked rice",
+      "tomato",
+      "garlic oil",
+      "turmeric",
+      "potato",
+      "fried garlic"
+    ],
+    "quantity": 180,
+    "unit": "g",
+    "tags": ["Dairy-free", "Gluten-free"],
+    "steps": [
+      "Poach 180 g fish with salt and turmeric until fully cooked. Flake it carefully and remove all bones.",
+      "Boil a peeled diced potato until tender and mash. Cook down two chopped tomatoes in garlic oil.",
+      "Mix the fish, potato and tomato into 2 cups of warm cooked rice. Press into mounds and top with fried garlic."
+    ],
+    "mySteps": [
+      "ငါး ၁၈၀ ဂရမ်ကို ဆား၊ နနွင်းနဲ့ ကျက်အောင်ပြုတ်ပါ။ အရိုးအားလုံးဖယ်ပြီး အသားနွှင်ပါ။",
+      "အာလူး ၁ လုံး အခွံခွာပြီး အတုံးလေးတွေလှီးကာ နူးအောင်ပြုတ်၍ ချေပါ။ ခရမ်းချဉ်သီး ၂ လုံး လှီးပြီး ကြက်သွန်ဖြူဆီချက်နဲ့ အနှစ်ရအောင်ချက်ပါ။",
+      "ထမင်းနွေးနွေး ၂ ခွက်ကို ငါး၊ အာလူးနဲ့ ခရမ်းချဉ်သီးအနှစ်ထည့်နယ်ပါ။ အလုံးလေးတွေဖွဲ့ပြီး ကြက်သွန်ဖြူကြော်ဖြူးပါ။"
+    ]
+  },
+  {
+    "id": "mm-htamin-thoke",
+    "title": "Htamin thoke",
+    "myTitle": "ထမင်းသုပ်",
+    "timeMinutes": 12,
+    "ingredients": [
+      "cooked rice",
+      "cabbage",
+      "onion",
+      "roasted chickpea flour",
+      "tamarind",
+      "chili oil",
+      "fish sauce",
+      "peanuts"
+    ],
+    "quantity": 2,
+    "unit": "cups",
+    "tags": ["Dairy-free", "Gluten-free"],
+    "steps": [
+      "Fluff 2 cups cooked rice. Shred a handful of cabbage and thinly slice half an onion.",
+      "Mix a spoonful each of tamarind water and chili oil with a splash of fish sauce.",
+      "Toss the rice and vegetables with the dressing and roasted chickpea flour. Finish with crushed roasted peanuts."
+    ],
+    "mySteps": [
+      "ထမင်း ၂ ခွက်ကို ဖွပါ။ ဂေါ်ဖီထုပ် လက်တစ်ဆုပ်စာနဲ့ ကြက်သွန်နီ တစ်ခြမ်းကို ပါးပါးလှီးပါ။",
+      "မန်ကျည်းရည်နဲ့ ငရုတ်ဆီချက် တစ်ဇွန်းစီကို ငါးငံပြာရည်နည်းနည်းနဲ့ ရောပါ။",
+      "ထမင်းနဲ့ ဟင်းသီးဟင်းရွက်တွေကို အရည်နဲ့ ပဲလှော်မှုန့်ထည့်နယ်ပြီး မြေပဲလှော်ထောင်းဖြူးပါ။"
+    ]
+  },
+  {
+    "id": "mm-pe-htamin-kyaw",
+    "title": "Pe htamin kyaw",
+    "myTitle": "ပဲထမင်းကြော်",
+    "timeMinutes": 15,
+    "ingredients": [
+      "cooked rice",
+      "boiled peas",
+      "onion",
+      "garlic",
+      "turmeric"
+    ],
+    "quantity": 2,
+    "unit": "cups",
+    "tags": ["Dairy-free", "Vegetarian", "Vegan"],
+    "steps": [
+      "Slice an onion and mince two garlic cloves. Fry in oil until golden.",
+      "Stir in a pinch of turmeric and a cup of boiled peas. Season lightly with salt.",
+      "Add 2 cups cooked rice. Break up clumps and stir-fry over high heat until steaming throughout."
+    ],
+    "mySteps": [
+      "ကြက်သွန်နီ ၁ လုံး ပါးပါးလှီးပြီး ကြက်သွန်ဖြူ ၂ မြွှာ နုပ်နုပ်စင်းပါ။ ဆီနဲ့ ရွှေရောင်သန်းလာအောင် ကြော်ပါ။",
+      "နနွင်းနည်းနည်းနဲ့ ပဲပြုတ် ၁ ခွက်ထည့်မွှေပြီး ဆားနည်းနည်း ထည့်ပါ။",
+      "ထမင်း ၂ ခွက်ထည့်ပြီး အခဲတွေချေပါ။ မီးပြင်းပြင်းနဲ့ နှံ့အောင်မွှေကြော်ပြီး တစ်ပန်းကန်လုံး ပူလာရင် ချပါ။"
+    ]
+  },
+  {
+    "id": "mm-tofu-thoke",
+    "title": "Shan tofu salad",
+    "myTitle": "ရှမ်းတို့ဟူးသုပ်",
+    "timeMinutes": 12,
+    "ingredients": [
+      "shan tofu",
+      "cabbage",
+      "garlic oil",
+      "soy sauce",
+      "chili oil",
+      "peanuts",
+      "cilantro"
+    ],
+    "quantity": 250,
+    "unit": "g",
+    "tags": ["Dairy-free", "Vegetarian", "Vegan"],
+    "steps": [
+      "Cut 250 g firm Shan chickpea tofu into thin strips. Shred a handful of cabbage.",
+      "Mix a spoonful of garlic oil with soy sauce and a little chili oil.",
+      "Gently coat the tofu and cabbage with the dressing. Scatter crushed roasted peanuts and cilantro on top."
+    ],
+    "mySteps": [
+      "ရှမ်းတို့ဟူး ၂၅၀ ဂရမ်ကို အချောင်းသေးသေးလှီးပါ။ ဂေါ်ဖီထုပ် လက်တစ်ဆုပ်စာ ပါးပါးလှီးပါ။",
+      "ကြက်သွန်ဖြူဆီချက် တစ်ဇွန်းကို ပဲငံပြာရည်၊ ငရုတ်ဆီချက်နည်းနည်းနဲ့ ရောပါ။",
+      "တို့ဟူးနဲ့ ဂေါ်ဖီကို အနှစ်နဲ့ ဖွဖွနယ်ပြီး မြေပဲလှော်ထောင်းနဲ့ နံနံပင်ဖြူးပါ။"
+    ]
+  },
+  {
+    "id": "mm-tofu-kyaw",
+    "title": "Tofu kyaw",
+    "myTitle": "တို့ဟူးကြော်",
+    "timeMinutes": 20,
+    "ingredients": ["shan tofu", "tamarind", "garlic", "chili", "sugar"],
+    "quantity": 300,
+    "unit": "g",
+    "tags": ["Dairy-free", "Vegetarian", "Vegan", "Gluten-free"],
+    "steps": [
+      "Pat 300 g firm Shan tofu dry and cut into chunky sticks.",
+      "Shallow-fry in batches in hot oil, turning until golden and crisp on all sides. Drain well.",
+      "Mix tamarind water with crushed garlic, chopped chili, sugar and salt. Serve as a dip."
+    ],
+    "mySteps": [
+      "ရှမ်းတို့ဟူး ၃၀၀ ဂရမ်ကို ရေသုတ်ပြီး အချောင်းထူထူလှီးပါ။",
+      "ဆီပူပူမှာ တစ်ခါနည်းနည်းစီထည့်ပြီး အားလုံးရွှေရောင်သန်းကာ ကြွပ်လာအောင် လှည့်ကြော်ပါ။ ဆီစစ်ပါ။",
+      "မန်ကျည်းရည်ထဲ ကြက်သွန်ဖြူထောင်း၊ ငရုတ်သီးစိမ်းလှီး၊ သကြားနဲ့ ဆားထည့်ဖျော်ပြီး တို့စားပါ။"
+    ]
+  },
+  {
+    "id": "mm-shan-tofu",
+    "title": "Homemade Shan tofu",
+    "myTitle": "ရှမ်းတို့ဟူးကျို",
+    "timeMinutes": 100,
+    "ingredients": ["chickpea flour", "turmeric"],
+    "quantity": 120,
+    "unit": "g",
+    "tags": ["Dairy-free", "Vegetarian", "Vegan", "Gluten-free"],
+    "steps": [
+      "Blend 120 g chickpea flour with 1 cup cold water, a pinch of turmeric and salt. Strain until smooth.",
+      "Bring 2 cups of water to a simmer. Whisk in the batter and stir over low heat for 15 minutes until very thick and glossy.",
+      "Spread into a lightly oiled shallow dish. Cool briefly and refrigerate until firm before slicing."
+    ],
+    "mySteps": [
+      "ကုလားပဲမှုန့် ၁၂၀ ဂရမ်ကို ရေအေး ၁ ခွက်၊ နနွင်းနဲ့ ဆားနည်းနည်းထည့်ဖျော်ပြီး စစ်ပါ။",
+      "ရေ ၂ ခွက် ဆူလာအောင်တည်ပါ။ ပဲမှုန့်ရည်ထည့်ပြီး မီးအေးအေးနဲ့ ၁၅ မိနစ်ခန့် ပျစ်ပြီးပြောင်လာတဲ့အထိ မွှေကျိုပါ။",
+      "ဆီပါးပါးသုတ်ထားတဲ့ ဗန်းထဲ ဖြန့်ထည့်ပါ။ ခဏအအေးခံပြီး ရေခဲသေတ္တာထဲမှာ ခဲလာတဲ့အထိထားပြီးမှ လှီးပါ။"
+    ]
+  },
+  {
+    "id": "mm-pe-pyoke",
+    "title": "Pe pyoke",
+    "myTitle": "ပဲပြုတ်",
+    "timeMinutes": 90,
+    "ingredients": ["yellow peas", "jaggery"],
+    "quantity": 180,
+    "unit": "g",
+    "tags": ["Dairy-free", "Vegetarian", "Vegan", "Gluten-free"],
+    "steps": [
+      "Soak 180 g dried whole yellow peas overnight in plenty of water in the fridge. Drain and rinse.",
+      "Cover with fresh water and bring to a boil. Simmer for 60 minutes or longer until tender throughout.",
+      "Add salt and a small shaving of jaggery. Cook off excess liquid, then toss with a little oil."
+    ],
+    "mySteps": [
+      "ပဲဝါလုံး ၁၈၀ ဂရမ်ကို ရေများများနဲ့ ရေခဲသေတ္တာထဲ တစ်ညစိမ်ထားပါ။ ရေစစ်ပြီး ဆေးပါ။",
+      "ရေအသစ်နဲ့ ပဲမြုပ်အောင်ထည့်ပြီး ဆူအောင်တည်ပါ။ မီးလျှော့ကာ မိနစ် ၆၀ သို့မဟုတ် ပဲအတွင်းထိ နူးလာအောင် ပြုတ်ပါ။",
+      "ဆားနဲ့ ထန်းလျက်ခြစ် အနည်းငယ်ထည့်ပါ။ ရေခန်းအောင်တည်ပြီး ဆီနည်းနည်းနဲ့ နယ်ပါ။"
+    ]
+  },
+  {
+    "id": "mm-mont-lin-mayar",
+    "title": "Mont lin mayar",
+    "myTitle": "မုန့်လင်မယား",
+    "timeMinutes": 30,
+    "ingredients": [
+      "rice flour",
+      "boiled peas",
+      "spring onion",
+      "baking powder"
+    ],
+    "quantity": 120,
+    "unit": "g",
+    "tags": ["Dairy-free", "Vegetarian", "Vegan"],
+    "steps": [
+      "Whisk 120 g rice flour, a pinch each of salt and baking powder and a cup of water. Rest for 10 minutes.",
+      "Brush the wells of a round dimpled pan with oil. Heat, then half fill each well with batter. Add boiled peas and sliced spring onion.",
+      "Cover until set. Join the halves in pairs and cook, turning, until the centers are cooked and the shells crisp."
+    ],
+    "mySteps": [
+      "ဆန်မှုန့် ၁၂၀ ဂရမ်၊ ဆားနဲ့ မုန့်ဖုတ်ပေါင်ဒါ အနည်းငယ်စီကို ရေ ၁ ခွက်နဲ့ ဖျော်ပြီး ၁၀ မိနစ် နှပ်ပါ။",
+      "မုန့်လင်မယားအိုး အချိုင့်တွေထဲ ဆီသုတ်ပြီး အပူပေးပါ။ မုန့်ရည် တစ်ဝက်စီထည့်ပြီး ပဲပြုတ်နဲ့ ကြက်သွန်မိတ်ဖြူးပါ။",
+      "အဖုံးအုပ်ပြီး မုန့်သားတင်းလာရင် နှစ်ခုစီ ပူးကပ်ပါ။ အတွင်းကျက်ပြီး အပြင်ကြွပ်လာအောင် လှည့်ပေးပါ။"
+    ]
+  },
+  {
+    "id": "mm-mont-lone-yay-paw",
+    "title": "Mont lone yay paw",
+    "myTitle": "မုန့်လုံးရေပေါ်",
+    "timeMinutes": 30,
+    "ingredients": [
+      "glutinous rice flour",
+      "rice flour",
+      "jaggery",
+      "grated coconut"
+    ],
+    "quantity": 150,
+    "unit": "g",
+    "tags": ["Dairy-free", "Vegetarian", "Vegan", "Gluten-free"],
+    "steps": [
+      "Mix 150 g glutinous rice flour and 30 g rice flour. Knead in enough water to form a soft dough.",
+      "Pinch off small balls, flatten and enclose a small piece of jaggery in each. Seal well.",
+      "Drop into boiling water. Once they float, cook 2 minutes more, lift into cool water, drain and roll in grated coconut."
+    ],
+    "mySteps": [
+      "ကောက်ညှင်းမှုန့် ၁၅၀ ဂရမ်နဲ့ ဆန်မှုန့် ၃၀ ဂရမ်ကို ရောပါ။ ရေဖြည်းဖြည်းချင်းထည့်ပြီး မုန့်သားပျော့ပျော့ရအောင် နယ်ပါ။",
+      "အလုံးသေးသေးလုံးပြီး ပြားအောင်ဖိပါ။ ထန်းလျက်တုံးလေး တစ်တုံးစီထည့်ပြီး လုံအောင်ပြန်လုံးပါ။",
+      "ရေဆူဆူထဲ ထည့်ပြုတ်ပါ။ ရေပေါ်ပေါ်လာရင် ၂ မိနစ်ထပ်ပြုတ်ပြီး ရေအေးထဲ ဆယ်ထည့်ပါ။ ရေစစ်ကာ အုန်းသီးခြစ်နဲ့ လူးပါ။"
+    ]
+  },
+  {
+    "id": "mm-htamane",
+    "title": "Htamane",
+    "myTitle": "ထမနဲ",
+    "timeMinutes": 55,
+    "ingredients": [
+      "sticky rice",
+      "peanuts",
+      "sesame seeds",
+      "ginger",
+      "coconut"
+    ],
+    "quantity": 180,
+    "unit": "g",
+    "tags": ["Dairy-free", "Vegetarian", "Vegan", "Gluten-free"],
+    "steps": [
+      "Soak 180 g glutinous rice for 4 hours, then drain. Fry thin ginger strips and coconut slices in oil until golden. Set aside.",
+      "Stir the rice into the fragrant oil with salt and a cup of water. Cover and cook on low for 25 minutes, adding hot water as needed until tender.",
+      "Pound and fold the hot sticky rice with a wooden paddle. Work in roasted peanuts, sesame, fried ginger and coconut."
+    ],
+    "mySteps": [
+      "ကောက်ညှင်းဆန် ၁၈၀ ဂရမ်ကို ၄ နာရီစိမ်ပြီး ရေစစ်ပါ။ ချင်းချောင်းနဲ့ အုန်းသီးလွှာတွေကို ဆီနဲ့ကြော်ပြီး ဆယ်ထားပါ။",
+      "အနံ့မွှေးနေတဲ့ ဆီထဲ ကောက်ညှင်းဆန်၊ ဆားနဲ့ ရေ ၁ ခွက်ထည့်ပါ။ မီးအေးအေးနဲ့ ၂၅ မိနစ် အဖုံးအုပ်ချက်ပါ။ လိုရင် ရေနွေးဖြည့်ပြီး နူးအောင်ချက်ပါ။",
+      "ကောက်ညှင်းပူပူကို သစ်သားယောက်မနဲ့ ထောင်းပြီး နယ်ပါ။ မြေပဲလှော်၊ နှမ်း၊ ချင်းကြော်နဲ့ အုန်းသီးကြော်ထည့်ပြီး နှံ့အောင်ထိုးပါ။"
+    ]
+  },
+  {
+    "id": "mm-shwe-yin-aye",
+    "title": "Shwe yin aye",
+    "myTitle": "ရွှေရင်အေး",
+    "timeMinutes": 25,
+    "ingredients": [
+      "coconut milk",
+      "agar jelly",
+      "sago",
+      "cooked sticky rice",
+      "bread",
+      "sugar"
+    ],
+    "quantity": 400,
+    "unit": "ml",
+    "tags": ["Dairy-free", "Vegetarian", "Vegan"],
+    "steps": [
+      "Boil 3 tbsp small sago pearls in plenty of water until translucent. Drain and rinse with cool water.",
+      "Warm 400 ml coconut milk with 2 tbsp sugar and a pinch of salt until dissolved. Chill.",
+      "Divide the sago, sliced agar jelly, cooked sticky rice and bread cubes between bowls. Pour over the chilled coconut milk."
+    ],
+    "mySteps": [
+      "သာကူစေ့သေး စားပွဲတင်ဇွန်း ၃ ဇွန်းကို ရေများများနဲ့ ကြည်လာအောင်ပြုတ်ပါ။ ရေစစ်ပြီး ရေအေးနဲ့ ဆေးပါ။",
+      "အုန်းနို့ ၄၀၀ မီလီလီတာကို သကြား စားပွဲတင်ဇွန်း ၂ ဇွန်း၊ ဆားနည်းနည်းနဲ့ ပျော်အောင် အပူပေးပြီး အအေးခံပါ။",
+      "သာကူ၊ ကျောက်ကျောချောင်း၊ ကောက်ညှင်းပေါင်းနဲ့ ပေါင်မုန့်တုံးတွေ ခွဲထည့်ပြီး အုန်းနို့အေး ဆမ်းပါ။"
+    ]
+  },
+  {
+    "id": "mm-bein-mont",
+    "title": "Bein mont",
+    "myTitle": "ဘိန်းမုန့်",
+    "timeMinutes": 30,
+    "ingredients": [
+      "rice flour",
+      "jaggery",
+      "baking powder",
+      "poppy seeds",
+      "peanuts",
+      "coconut"
+    ],
+    "quantity": 120,
+    "unit": "g",
+    "tags": ["Dairy-free", "Vegetarian", "Vegan", "Gluten-free"],
+    "steps": [
+      "Dissolve 60 g jaggery in three quarters of a cup of hot water. Strain and cool.",
+      "Mix with 120 g rice flour and half a teaspoon of baking powder. Rest the thick batter for 10 minutes.",
+      "Pour into a small oiled skillet. Scatter poppy seeds, roasted peanuts and coconut slivers. Cover and cook over low heat until set through and golden underneath."
+    ],
+    "mySteps": [
+      "ထန်းလျက် ၆၀ ဂရမ်ကို ရေနွေး ခွက်လေးပုံသုံးပုံနဲ့ ပျော်အောင်ကျိုပြီး စစ်ကာ အအေးခံပါ။",
+      "ဆန်မှုန့် ၁၂၀ ဂရမ်နဲ့ မုန့်ဖုတ်ပေါင်ဒါ လက်ဖက်ရည်ဇွန်းတစ်ဝက် ထည့်ဖျော်ပြီး မုန့်ရည်ပျစ်ပျစ်ကို ၁၀ မိနစ် နှပ်ပါ။",
+      "ဆီသုတ်ထားတဲ့ ဒယ်အိုးသေးထဲ လောင်းပါ။ ဘိန်းစေ့၊ မြေပဲလှော်နဲ့ အုန်းသီးလွှာဖြူးပြီး အဖုံးအုပ်ပါ။ မီးအေးအေးနဲ့ အတွင်းကျက်ပြီး အောက်ခြေ ရွှေရောင်သန်းလာအောင် ဖုတ်ပါ။"
+    ]
+  },
+  {
+    "id": "mm-mont-kywe-thae",
+    "title": "Mont kywe thae",
+    "myTitle": "မုန့်ကျွဲသဲ",
+    "timeMinutes": 60,
+    "ingredients": [
+      "rice flour",
+      "tapioca starch",
+      "jaggery",
+      "grated coconut"
+    ],
+    "quantity": 100,
+    "unit": "g",
+    "tags": ["Dairy-free", "Vegetarian", "Vegan", "Gluten-free"],
+    "steps": [
+      "Dissolve 100 g jaggery in 2 cups hot water. Strain and let cool.",
+      "Whisk in 100 g rice flour, 30 g tapioca starch and a pinch of salt. Cook over low heat, stirring continually until glossy and thick.",
+      "Spread into a lightly oiled tray. Steam for 25 minutes until set. Cool, cut into squares and coat with grated coconut."
+    ],
+    "mySteps": [
+      "ထန်းလျက် ၁၀၀ ဂရမ်ကို ရေနွေး ၂ ခွက်နဲ့ ဖျော်ပြီး စစ်ကာ အအေးခံပါ။",
+      "ဆန်မှုန့် ၁၀၀ ဂရမ်၊ ကော်မှုန့် ၃၀ ဂရမ်နဲ့ ဆားနည်းနည်းထည့်ဖျော်ပါ။ မီးအေးအေးမှာ ပြောင်ပြီးပျစ်လာအောင် အဆက်မပြတ် မွှေကျိုပါ။",
+      "ဆီသုတ်ထားတဲ့ ဗန်းထဲ ဖြန့်ထည့်ပြီး ၂၅ မိနစ် ပေါင်းပါ။ အအေးခံကာ လေးထောင့်လှီးပြီး အုန်းသီးခြစ်နဲ့ လူးပါ။"
+    ]
+  }
+]

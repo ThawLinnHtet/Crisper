@@ -2,5 +2,8 @@
   "name": "@crisper/ui",
   "version": "1.0.0",
   "private": true,
-  "main": "index.tsx"
+  "main": "index.tsx",
+  "dependencies": {
+    "@crisper/food": "*"
+  }
 }
