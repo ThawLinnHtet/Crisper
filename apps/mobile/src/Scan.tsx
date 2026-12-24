@@ -16,6 +16,7 @@ import { randomUUID } from "expo-crypto";
 import Storage from "@react-native-async-storage/async-storage";
 import {
   alreadySeen,
+  pendingReview,
   choices,
   Correction,
   learn,
@@ -60,6 +61,7 @@ import { Barcode } from "./Barcode";
 import { InspectPhoto } from "./InspectPhoto";
 import { pantry, syncAfterMutation } from "./pantryStore";
 const reasons = {
+  countCheck: "Check the count. Some items may be hidden.",
   receipt: "Check this purchase and amount before selecting.",
   overlap: "Two names for the same spot. Check which fits.",
   count: "Counts disagree. Add the amount if you know it.",
@@ -189,6 +191,7 @@ export function Scan({
     setPhoto(shelves[index].uri);
     setAspect(shelves[index].aspect);
     setActive(index);
+    setReviewOnly(false);
     set("review");
     reviewList.current?.scrollTo({ y: 0, animated: false });
   }
@@ -202,6 +205,21 @@ export function Scan({
   const width = Math.min(frame.width, frame.height * aspect),
     height = width / aspect;
   const selected = items.filter((i) => i.selected);
+  const [reviewOnly, setReviewOnly] = useState(false);
+  // Keep original indices so filtered rows still edit the correct photo.
+  const checks = items.map((item, index) => {
+    if (stage !== "review" || item.shelf !== active) return;
+    const duplicate = alreadySeen(
+      item.name,
+      stock,
+      items.filter((other, j) => j !== index && (j < index || other.selected)),
+    );
+    return { duplicate, pending: pendingReview(item, duplicate, history) };
+  });
+  const pendingCount = checks.filter((c) => c?.pending).length;
+  useEffect(() => {
+    if (!pendingCount) setReviewOnly(false);
+  }, [pendingCount, active]);
   useEffect(() => {
     alive.current = true;
     api<{ demo: boolean }>("/auth/mode")
@@ -700,7 +718,8 @@ export function Scan({
                       if (
                         shelf !== active ||
                         !box ||
-                        !selected ||
+                        (!selected && !checks[index]?.pending) ||
+                        (reviewOnly && !checks[index]?.pending) ||
                         box.length !== 4 ||
                         box.some((n) => n < 0 || n > 1)
                       )
@@ -724,7 +743,7 @@ export function Scan({
                             position: "absolute",
                             borderRadius: 6,
                             borderWidth: 2,
-                            borderColor: c.primary,
+                            borderColor: selected ? c.primary : c.accent,
                             left: (frame.width - width) / 2 + width * x,
                             top: (frame.height - height) / 2 + height * y,
                             width: width * (right - x),
@@ -849,12 +868,32 @@ export function Scan({
                         )}
                       </Row>
                     )}
-                    <T kind="label">
-                      {items.filter((i) => i.shelf === active).length +
-                        " here · " +
-                        selected.length +
-                        " selected in total"}
-                    </T>
+                    <Row
+                      style={{
+                        justifyContent: "space-between",
+                        flexWrap: "wrap",
+                        gap: 4,
+                      }}
+                    >
+                      <T kind="label">{selected.length} selected in total</T>
+                      {!!pendingCount && (
+                        <Chip
+                          active={reviewOnly}
+                          name={
+                            reviewOnly
+                              ? "Show all items"
+                              : "Check first · " + pendingCount
+                          }
+                          onPress={() => {
+                            setReviewOnly(!reviewOnly);
+                            reviewList.current?.scrollTo({
+                              y: 0,
+                              animated: false,
+                            });
+                          }}
+                        />
+                      )}
+                    </Row>
                     <ScrollView
                       ref={reviewList}
                       pointerEvents={busy ? "none" : "auto"}
@@ -865,14 +904,10 @@ export function Scan({
                       )}
                       {items.map((item, index) => {
                         if (item.shelf !== active) return null;
-                        const duplicate = alreadySeen(
-                          item.name,
-                          stock,
-                          items.filter(
-                            (other, j) =>
-                              j !== index && (j < index || other.selected),
-                          ),
-                        );
+                        const check = checks[index];
+                        if (!check || (reviewOnly && !check.pending))
+                          return null;
+                        const { duplicate } = check;
                         const { prior, suggestions } = choices(
                           item.name,
                           history,
@@ -891,7 +926,9 @@ export function Scan({
                                 borderWidth: 1,
                                 borderColor: item.selected
                                   ? c.primary
-                                  : c.border,
+                                  : check.pending
+                                    ? c.accent
+                                    : c.border,
                               }}
                             >
                               <Row style={{ gap: 0 }}>
@@ -999,6 +1036,9 @@ export function Scan({
                                             needsReview: false,
                                             reviewReason: undefined,
                                             alternatives: [item.name],
+                                            quantity: null,
+                                            unit: null,
+                                            labelText: undefined,
                                             selected: !exists,
                                             expiresAt: null,
                                             suggestedExpiry: undefined,

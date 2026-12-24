@@ -1,4 +1,8 @@
 export const messages: Record<string, string> = {
+  "Check first": "အရင်စစ်မယ်",
+  "Show all items": "အားလုံးပြမယ်",
+  "selected in total": "မျိုး ရွေးထားသည်",
+  "Check the count. Some items may be hidden.": "အရေအတွက် စစ်ပါ။ အချို့ကို ကွယ်နေနိုင်သည်။",
   Pantry: "စားစရာ",
   Recipes: "ဟင်းချက်နည်း",
   Saved: "သိမ်းထားသည်",

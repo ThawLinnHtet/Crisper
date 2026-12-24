@@ -1,38 +1,11 @@
 import { toByteArray } from "base64-js";
 import { decode } from "jpeg-js";
-import { ingredient } from "@crisper/food";
+import { foodKey } from "@crisper/food";
 
 export type Correction = { from: string; to: string };
 type Named = { name: string };
 
-const synonyms = new Map(
-  Object.entries({
-    "bell pepper": "capsicum",
-    "green onion": "spring onion",
-    scallion: "spring onion",
-    courgette: "zucchini",
-    aubergine: "eggplant",
-    brinjal: "eggplant",
-    ကြက်ဥ: "egg",
-    ခရမ်းချဉ်သီး: "tomato",
-    အာလူး: "potato",
-    နို့: "milk",
-    သခွားသီး: "cucumber",
-  }),
-);
-export function foodKey(name: string) {
-  const key = ingredient(name)
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, " ")
-    .replace(/\b(tomato|potato|mango|peach|radish)es$/, "$1")
-    .replace(/berries$/, "berry")
-    .replace(
-      /\b(egg|apple|pear|carrot|banana|avocado|onion|cucumber|mushroom|pepper|scallion|lemon|lime|orange|grape|tortilla|zucchini|eggplant|yogurt)s$/,
-      "$1",
-    );
-  return synonyms.get(key) ?? key;
-}
+export { foodKey };
 export function alreadySeen(name: string, pantry: Named[], earlier: Named[]) {
   const key = foodKey(name);
   if (earlier.some((i) => foodKey(i.name) === key))
@@ -40,6 +13,25 @@ export function alreadySeen(name: string, pantry: Named[], earlier: Named[]) {
   if (pantry.some((i) => foodKey(i.name) === key))
     return "Already in your pantry. Select to add a separate batch.";
   return "";
+}
+export function pendingReview(
+  row: {
+    selected: boolean;
+    needsReview?: boolean;
+    name: string;
+    original?: string;
+  },
+  duplicate: string,
+  history: Correction[],
+) {
+  return (
+    !row.selected &&
+    !!(
+      row.needsReview ||
+      duplicate ||
+      (row.original === row.name && choices(row.name, history).prior)
+    )
+  );
 }
 export function learn(
   history: Correction[],
@@ -59,13 +51,22 @@ export function learn(
 
 const families = [
   ["Spinach", "Kale", "Lettuce", "Bok choy"],
+  ["Water spinach", "Spinach", "Bok choy", "Mustard greens"],
+  ["Shan tofu", "Tofu", "Paneer"],
+  ["Fish sauce", "Soy sauce", "Oyster sauce", "Fish paste"],
+  ["Rice", "Cooked rice", "Sticky rice", "Rice flour"],
+  ["Rice noodles", "Rice vermicelli", "Thick rice noodles", "Egg noodles"],
+  ["Milk", "Yogurt", "Coconut milk", "Cream"],
+  ["Condensed milk", "Milk", "Coconut milk", "Evaporated milk"],
+  ["Juice", "Orange drink", "Soft drink", "Water"],
+  ["Pickled tea leaves", "Green tea", "Tea"],
   ["Cucumber", "Zucchini"],
   ["Capsicum", "Chili", "Tomato"],
   ["Onion", "Garlic", "Shallot"],
   ["Spring onion", "Leek", "Chives"],
   ["Lime", "Lemon", "Orange"],
   ["Cabbage", "Lettuce", "Cauliflower"],
-  ["Milk", "Yogurt", "Cream"],
+  ["Yogurt", "Milk", "Cream"],
   ["Apple", "Pear", "Peach"],
   ["Potato", "Sweet potato", "Ginger"],
   ["Parsley", "Cilantro", "Mint"],

@@ -13,6 +13,38 @@ test("repeat ingredients are flagged across shelves and pantry, including aliase
   assert.equal(alreadySeen("Rice", [{ name: "Cooked rice" }], []), "");
   assert.equal(alreadySeen("Milk", [{ name: "Coconut milk" }], []), "");
 });
+test("local aliases, correction chips and review filter agree across languages", () => {
+  const { pendingReview } = require("../src/scanReview");
+  for (const [a, b] of [
+    ["ရှမ်းတိုဟူး", "Burmese tofu"],
+    ["ကန်စွန်း ရွက်", "Water spinach"],
+    ["Courgettes", "Zucchini"],
+    ["ငါးပိ", "Ngapi"],
+    ["Green onions", "Scallions"],
+  ]) {
+    assert.match(alreadySeen(a, [], [{ name: b }]), /scan/);
+  }
+  for (const [a, b] of [
+    ["ပဲပြား", "Shan tofu"],
+    ["ငါး", "Fish sauce"],
+    ["spinach", "water spinach"],
+  ]) {
+    assert.equal(alreadySeen(a, [{ name: b }], []), "");
+  }
+  assert.ok(choices("Tofu", [], [], true).suggestions.includes("Shan tofu"));
+  const row = { name: "Milk", original: "Milk", selected: false };
+  assert.equal(pendingReview(row, "", []), false);
+  assert.equal(pendingReview(row, "duplicate", []), true);
+  assert.equal(pendingReview({ ...row, needsReview: true }, "", []), true);
+  assert.equal(
+    pendingReview(row, "", [{ from: "milk", to: "Coconut milk" }]),
+    true,
+  );
+  assert.equal(
+    pendingReview({ ...row, selected: true }, "duplicate", []),
+    false,
+  );
+});
 test("confirmed corrections rank ahead of alternatives without duplicates or date memory", () => {
   const history = learn(
     [],
