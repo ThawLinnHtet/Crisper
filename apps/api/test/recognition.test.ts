@@ -19,6 +19,91 @@ test("date-only scans require one explicit complete expiry line without guessing
   assert.equal(read("သက်တမ်းကုန်ဆုံးရက် ၃၁/၁၂/၂၀၂၇")[0].suggestedExpiry, "2027-12-31");
   assert.equal(read("Use by 29 Feb 2028")[0].expiryText, "Use by 29 Feb 2028");
 });
+test("opaque containers cannot be selected by color or confident counts alone", () => {
+  const [row] = scan({
+    name: "milk",
+    unit: "bottle",
+    quantity: 1,
+    confidence: 1,
+    basis: "visible",
+  });
+  assert.equal(row.reviewReason, "uncertain");
+  assert.equal(row.needsReview, true);
+});
+test("a lower ranked duplicate can still conflict with a neighboring label", () => {
+  const first = {
+    ...product,
+    name: "Shan tofu",
+    box: [0, 0, 0.3, 0.3],
+    quantity: 1,
+  };
+  const second = {
+    ...first,
+    name: "ရှမ်းတိုဟူး",
+    box: [0.5, 0.5, 0.9, 0.9],
+    confidence: 0.84,
+  };
+  const rows = scan(first, second, {
+    ...second,
+    name: "Tofu",
+    expiryLabel: "EXP 2028-10-21",
+  });
+  assert.equal(rows.length, 2);
+  for (const row of rows) {
+    assert.equal(row.reviewReason, "overlap");
+    assert.equal(row.suggestedExpiry, undefined);
+    assert.equal(row.quantity, undefined);
+  }
+});
+test("Myanmar product words are actionable evidence when the gloss conflicts", () => {
+  const [row] = scan({
+    ...product,
+    name: "Fish",
+    labelText: "ငါးငံပြာရည်",
+    sizeLabel: "250 ml",
+    expiryLabel: "EXP 2027-12-31",
+  });
+  assert.deepEqual(row.alternatives, ["fish sauce"]);
+  assert.equal(row.name, "Fish");
+  assert.equal(row.reviewReason, "uncertain");
+  assert.equal(row.quantity, undefined);
+  assert.equal(row.suggestedExpiry, undefined);
+  assert.deepEqual(scan({ ...product, name: "အမည်မသိ" }), []);
+});
+test("only complete, explicit expiry lines tolerate OCR spaces or localized punctuation", () => {
+  const line = "သက်တမ်းကုန်ဆုံးမည့်ရက်： ၂၉ / ၀၂ / ၂၀၂၈";
+  const [row] = readExpiry(JSON.stringify({ lines: [line] }));
+  assert.equal(row.suggestedExpiry, "2028-02-29");
+  assert.equal(row.expiryText, line);
+  for (const label of [
+    "EXP. DATE: 03 / 04 / 2027",
+    "MFG：2028 - 02 - 29",
+    "EXP: 2028 - 02 - 29 / 30",
+    "EXP 29 / 02 / 2027",
+  ]) {
+    assert.deepEqual(readExpiry(JSON.stringify({ lines: [label] })), []);
+  }
+  assert.equal(
+    scan({ ...product, expiryLabel: "EXP. DATE: 2028 - 02 - 29" })[0]
+      .suggestedExpiry,
+    "2028-02-29",
+  );
+});
+test("large loose counts stay unknown and duplicate corrections are combined", () => {
+  const [row] = scan({
+    name: "apple",
+    quantity: 12,
+    basis: "visible",
+    confidence: 1,
+  });
+  assert.equal(row.quantity, undefined);
+  assert.equal(row.reviewReason, "countCheck");
+  const [group] = scan(
+    { ...product, alternatives: ["Yogurt"] },
+    { ...product, name: "နွားနို့", alternatives: ["Milk", "Cream"] },
+  );
+  assert.deepEqual(group.alternatives, ["Yogurt", "Cream"]);
+});
 
 test("package close-ups preserve original words, Myanmar digits and explicit dates for review", () => {
   const row = {

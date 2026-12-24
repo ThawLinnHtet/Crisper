@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { measureUnit } from "@crisper/food";
-import { detection, normalize } from "./domain";
+import { measureUnit, foodKey, ingredient } from "@crisper/food";
+import { detection } from "./domain";
 
 type Reading = z.infer<typeof detection>;
 const months =
@@ -13,9 +13,13 @@ function digits(value?: string) {
   );
 }
 function printedDate(label?: string) {
-  const raw = digits(label)?.match(
-    /^(?:exp(?:iry|iration)?(?: date)?|use[ -]by|သက်တမ်းကုန်ဆုံးရက်|သက်တမ်းကုန်ရက်)\s*[:.]?\s*(.+)$/i,
-  )?.[1];
+  const raw = digits(label)
+    ?.replace(/[\u200b\u200c\u200d]/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/\s*([/.-])\s*/g, "$1")
+    .match(
+      /^(?:exp(?:iry|iration)?(?:[ .-]?date)?|use[ -]by|သက်တမ်းကုန်ဆုံးရက်|သက်တမ်းကုန်ရက်|သက်တမ်းကုန်ဆုံးမည့်ရက်|သက်တမ်းကုန်မည့်ရက်)\s*[：:.]?\s*(.+)$/i,
+    )?.[1];
   if (!raw) return;
   const iso = raw.match(/^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})$/);
   const numeric = raw.match(/^(\d{1,2})([-/.])(\d{1,2})\2(\d{4})$/);
@@ -77,9 +81,12 @@ function amount({
   sizeLabel,
 }: Reading): Pick<Reading, "quantity" | "unit"> {
   // A printed net weight describes one package. Never multiply by a guessed count.
-  const size = digits(sizeLabel)?.match(
-    /^(?:(?:အသားတင်(?:အလေးချိန်)?|net(?:\s+(?:wt\.?|weight|volume|contents))?)\s*:?\s*)?(\d{1,5}(?:\.\d{1,3})?)\s*(g|kg|ml|l|oz|lb|ဂရမ်|ကီလိုဂရမ်|မီလီလီတာ|လီတာ|ပိဿာ|ပိသာ|ကျပ်သား|viss|ticals?)$/i,
-  );
+  const size = digits(sizeLabel)
+    ?.replace(/[\u200b\u200c\u200d]/g, "")
+    .replace(/：/g, ":")
+    .match(
+      /^(?:(?:အသားတင်(?:အလေးချိန်)?|net(?:\s+(?:wt\.?|weight|volume|contents))?)\s*:?\s*)?(\d{1,5}(?:\.\d{1,3})?)\s*(g|kg|ml|l|oz|lb|ဂရမ်|ကီလိုဂရမ်|မီလီလီတာ|လီတာ|ပိဿာ|ပိသာ|ကျပ်သား|viss|ticals?)$/i,
+    );
   if (
     size &&
     (quantity === undefined || quantity === 1) &&
@@ -114,7 +121,14 @@ function overlaps(a: Reading["box"], b: Reading["box"]) {
 export function reviewItems(items: Reading[]) {
   const groups = new Map<string, Reading[]>();
   for (const item of items) {
-    const key = normalize(item.name);
+    const key = foodKey(item.name);
+    if (
+      !key ||
+      /^(?:မသိပါ|မသိ|အမည်မသိ|အစားအစာ|ပုလင်း|ဘူး|အထုပ်|ဗူး|အိတ်|drink|beverage|liquid|product|packet|groceries|items|vegetables?|fruits?)$/.test(
+        key,
+      )
+    )
+      continue;
     if (
       /^(?:(?:unknown|unidentified|unidentifiable)\b.*|(?:other|food|item|grocery|bottle|jar|container|package|bag|box|can|carton)(?: item)?)$/.test(
         key,
@@ -132,9 +146,9 @@ export function reviewItems(items: Reading[]) {
       const other = amount(i);
       return other.quantity !== count.quantity || other.unit !== count.unit;
     });
-    return { best, multiple: group.length > 1, conflict, count };
+    return { group, best, multiple: group.length > 1, conflict, count };
   });
-  return matches.map(({ best, multiple, conflict, count }) => {
+  return matches.map(({ group, best, multiple, conflict, count }) => {
     const {
       expiryLabel,
       sizeLabel,
@@ -145,33 +159,77 @@ export function reviewItems(items: Reading[]) {
       ...item
     } = best;
     const overlap = matches.some(
-      ({ best: other }) => other !== best && overlaps(item.box, other.box),
+      ({ group: other }) =>
+        other !== group &&
+        group.some((a) => other.some((b) => overlaps(a.box, b.box))),
     );
+    // A known Myanmar product word can contradict the model's English gloss.
+    // Offer the literal translation without silently changing the user's food.
+    const printed = labelText && ingredient(labelText);
+    const mismatch =
+      printed &&
+      printed !== labelText &&
+      foodKey(printed) !== foodKey(item.name)
+        ? printed
+        : undefined;
+    const seen = new Set([foodKey(item.name)]);
+    const alternatives = [
+      mismatch,
+      ...group.flatMap((row) => row.alternatives ?? []),
+    ]
+      .filter((name): name is string => {
+        if (!name || seen.has(foodKey(name))) return false;
+        seen.add(foodKey(name));
+        return true;
+      })
+      .slice(0, 2);
+    delete item.alternatives;
+    // A large loose pile without a localization box is hard to audit. Ask for a manual count.
+    const largeCount =
+      basis === "visible" &&
+      !item.box &&
+      !count.unit &&
+      (count.quantity ?? 0) > 4;
+    const packaged =
+      /^(?:bottles?|jars?|cans?|bags?|boxes|box|packs?|cartons?|tubs?)$/i.test(
+        count.unit ?? "",
+      );
     const reason = overlap
       ? "overlap"
       : conflict
         ? "count"
         : multiple
           ? "duplicate"
-          : basis === "uncertain" || item.confidence < 0.8
-            ? "uncertain"
-            : sizeLabel &&
-                count.unit &&
-                /^(g|kg|ml|L|oz|lb|viss|tical)$/.test(count.unit)
-              ? "size"
-              : basis === "label" || labelText || sizeLabel
-                ? "label"
-                : basis === "visible" &&
-                    (!count.quantity ||
-                      item.confidence < 0.9 ||
-                      item.alternatives?.length)
-                  ? "uncertain"
-                  : undefined;
-    const date = !multiple && !overlap && printedDate(expiryLabel);
+          : largeCount
+            ? "countCheck"
+            : mismatch ||
+                (packaged && !labelText && !sizeLabel && basis === "visible") ||
+                basis === "uncertain" ||
+                item.confidence < 0.8
+              ? "uncertain"
+              : sizeLabel &&
+                  count.unit &&
+                  /^(g|kg|ml|L|oz|lb|viss|tical)$/.test(count.unit)
+                ? "size"
+                : basis === "label" || labelText || sizeLabel
+                  ? "label"
+                  : basis === "visible" &&
+                      (!count.quantity ||
+                        item.confidence < 0.9 ||
+                        alternatives.length)
+                    ? "uncertain"
+                    : undefined;
+    const date =
+      !multiple &&
+      !overlap &&
+      !mismatch &&
+      basis !== "uncertain" &&
+      printedDate(expiryLabel);
     return {
       ...item,
+      ...(alternatives.length ? { alternatives } : {}),
       ...(!multiple && !overlap && labelText ? { labelText } : {}),
-      ...(!multiple && !overlap ? count : {}),
+      ...(!multiple && !overlap && !mismatch && !largeCount ? count : {}),
       ...(reason ? { needsReview: true, reviewReason: reason } : {}),
       ...(date ? { suggestedExpiry: date, expiryText: expiryLabel } : {}),
     };

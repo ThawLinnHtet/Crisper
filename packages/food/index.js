@@ -1,7 +1,20 @@
 const foods = require("./foods.json");
 const dishes = require("./dishes.json");
-const inverse = new Map(Object.entries(foods).map(([en, my]) => [my, en]));
+const compact = (text) =>
+  text.replace(/[\u200b-\u200d\s]/g, "").normalize("NFC");
+const inverse = new Map(
+  Object.entries(foods).map(([en, my]) => [compact(my), en]),
+);
 for (const [my, en] of Object.entries({
+  တို့ဟူး: "shan tofu",
+  ရှမ်းတိုဟူး: "shan tofu",
+  ပဲပိစပ်တိုဟူး: "tofu",
+  လက်ဖက်အနှစ်: "pickled tea leaves",
+  ကန်စွန်း: "water spinach",
+  ငါးငံပြာရည်: "fish sauce",
+  ကြက်သွန်နီဥ: "onion",
+  ဆန်ဖြူ: "rice",
+  နွားနို့ချို: "milk",
   နွားနို့: "milk",
   ခရမ်းချဉ်: "tomato",
   ခရမ်းချဥ်သီး: "tomato",
@@ -22,16 +35,60 @@ for (const [my, en] of Object.entries({
   နို့ဆီ: "condensed milk",
   ကြက်သွန်မြိတ်: "spring onion",
 }))
-  inverse.set(my, en);
+  inverse.set(compact(my), en);
 function ingredient(name) {
-  return (
-    inverse.get(
-      name
-        .trim()
-        .replace(/[\u200b\u200c\u200d ]/g, "")
-        .normalize("NFC"),
-    ) ?? name
-  );
+  return inverse.get(compact(name)) ?? name;
+}
+// Match ingredient identities across shelves without treating different
+// products (e.g. olive oil and cooking oil) as interchangeable.
+const scanAliases = new Map(
+  Object.entries({
+    "bell pepper": "capsicum",
+    "green onion": "spring onion",
+    scallion: "spring onion",
+    courgette: "zucchini",
+    aubergine: "eggplant",
+    brinjal: "eggplant",
+    "lady's finger": "okra",
+    "lady finger": "okra",
+    chilli: "chili",
+    chillies: "chili",
+    "morning glory": "water spinach",
+    "water convolvulus": "water spinach",
+    "kang kong": "water spinach",
+    "soy tofu": "tofu",
+    "bean curd": "tofu",
+    "burmese tofu": "shan tofu",
+    "chickpea tofu": "shan tofu",
+    "fermented tea leaves": "pickled tea leaves",
+    lahpet: "pickled tea leaves",
+    "ngan bya yay": "fish sauce",
+    ngapi: "fish paste",
+    "coriander leaves": "cilantro",
+    "coriander leaf": "cilantro",
+    "uncooked rice": "rice",
+    "raw rice": "rice",
+    "raw chicken": "chicken",
+    "raw fish": "fish",
+  }),
+);
+function foodKey(name) {
+  const raw = name
+    .normalize("NFC")
+    .replace(/[\u200b-\u200d]/g, "")
+    .trim();
+  const key = ingredient(raw)
+    .toLowerCase()
+    .replace(/[’‘]/g, "'")
+    .replace(/\s+/g, " ");
+  const singular = key
+    .replace(/\b(tomato|potato|mango|peach|radish)es$/, "$1")
+    .replace(/berries$/, "berry")
+    .replace(
+      /\b(egg|apple|pear|carrot|banana|avocado|onion|cucumber|mushroom|pepper|scallion|lemon|lime|orange|grape|tortilla|zucchini|eggplant|yogurt|courgette|brinjal|aubergine|finger|chili|shallot|pumpkin|cabbage|leek|plum|melon)s$/,
+      "$1",
+    );
+  return scanAliases.get(singular) ?? singular;
 }
 function burmeseName(name) {
   const key = name.trim().toLowerCase();
@@ -82,6 +139,7 @@ function grams(qty, unit) {
   if (["g", "gram", "grams"].includes(u)) return qty;
 }
 module.exports = {
+  foodKey,
   foods,
   dishes,
   ingredient,

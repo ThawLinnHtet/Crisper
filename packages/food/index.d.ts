@@ -1,3 +1,4 @@
+export function foodKey(name: string): string;
 export const foods: Record<string, string>;
 export function ingredient(name: string): string;
 export function burmeseName(name: string): string;
